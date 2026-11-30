@@ -1,6 +1,6 @@
 {
-  "description": "Non-India configuration fingerprints; no post data or credentials. Taken on main 13c58bc before India-only activation, then US and shared refreshed when wikipedia merged main (b25d636): GOOGL's second Wikipedia article and the search's analyze/gemini/api/wikipedia/spike settings. India changes must not alter them.",
+  "description": "Non-India configuration fingerprints; no post data or credentials. Taken on main 13c58bc before India-only activation, then refreshed when wikipedia (#14) and reddit-on-demand (#10) merged: GOOGL's second Wikipedia article, the search's analyze/gemini/api/wikipedia/spike settings, and reddit.weekly_retry_weeks. India changes must not alter them.",
   "US": "a599aa083cca1532f7c845fda4008fe5cdb86fb3c855f2c173ceb4ac13464e88",
   "HK": "de00f9d9abaed61ec2dccda679b73a395f237d70bb927100829c34164dc44aa0",
-  "shared": "61c3fe029aab23d09b8e193c6e6cb603a5098729e64bb3430a8260c46d8ffe3c"
+  "shared": "6ec4fed5f95893db5744934a70ed9c0fcd423a93e721eec39206760e63bb492a"
 }
