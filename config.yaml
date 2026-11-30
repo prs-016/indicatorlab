@@ -19,6 +19,24 @@ spike:
   rz_min_history: 26    # past abnormal values needed before rz is defined
   mad_scale: 1.4826     # makes MAD comparable to a standard deviation
   offset: 1             # abnormal = log((x + 1) / (baseline + 1)) so zero-post weeks stay finite
+  # Any-stock search (/analyze, src/analyze/metrics.py, final-week contracts): a source whose
+  # baseline is below these is "not_enough_chatter" and gets no spike flags.
+  min_weekly_mentions: 20   # Reddit posts a week
+  min_weekly_views: 2000    # Wikipedia pageviews a week
+
+# Any-stock search behind the dashboard (POST /analyze). Display only: weeks after the cutoff are
+# flagged research_grade: false and never feed a strategy number.
+analyze:
+  max_spike_weeks: 10       # Part 2 (spike breakdown) for at most this many spike weeks, newest first
+  top_posts: 100            # Reddit posts scored per spike week
+  history_weeks: 104        # full weeks in Part 1, plus the current partial week
+
+# Gemini explains a spike week from its posts and edits (src/analyze/explain.py). Key: GEMINI_API_KEY in
+# .env locally, SSM SecureString /indicatorlab/gemini_api_key on AWS; never sent to the browser.
+gemini:
+  # Stable Flash-Lite with a free tier (Gemini API models page, checked 2026-11-23). gemini-3.8-flash
+  # answered 503 "high demand" to every full request that day; Flash-Lite answered in ~3 s and passed checks.
+  model: gemini-3.5-flash-lite
 
 # Strategy tests (PDF "Strategies: the new standard").
 strategy:
@@ -105,6 +123,8 @@ markets:
           ambiguous_name: Amazon
       META:
         name: Meta Platforms
+        # Meta_Platforms (then "Facebook, Inc.") was a redirect to the Facebook product article until Nov 2019,
+        # so META's Wikipedia data starts then (wikipedia.min_article_bytes); the product article is not added.
         wikipedia: {en: Meta_Platforms}
         reddit: {product: [facebook, OculusQuest, instagram], stock: []}
         match:
@@ -122,7 +142,10 @@ markets:
                             AAPL, MSFT, 'GOOGL?', AMZN, NVDA, NFLX, TSLA, '\$META', META]
       GOOGL:
         name: Alphabet / Google
-        wikipedia: {en: Alphabet_Inc.}
+        # Google (Google LLC, the operating company) gets ~5x Alphabet's views and existed before Alphabet
+        # (Aug 2015); its Wikidata item lists GOOGL/GOOG and the Reddit rules match "Google" too. Views,
+        # edits and edit sentiment are summed over both articles.
+        wikipedia: {en: [Alphabet_Inc., Google]}
         reddit: {product: [google, Android, GooglePixel], stock: []}
         match:
           symbols: [GOOGL, GOOG]
@@ -1532,3 +1555,129 @@ markets:
       general: []
       sector: []
     stocks: {}
+
+# Wikipedia attention (James). Article titles per language live under each stock (`wikipedia: {en: ...}`).
+wikipedia:
+  research_start: 2015-07-01   # first day the pageviews API separates people (`user`) from bots
+  agent: user
+  # An article's views = its current title plus every redirect to it, so renamed articles keep their
+  # history (Meta_Platforms was Facebook,_Inc. until Oct 2021; Tesla,_Inc. was Tesla_Motors until 2017).
+  include_redirects: true
+  # Title maps of the other markets (symbol,title,lang,valid_from: one row per title an article has had),
+  # from Jamal (India) and Jack (HK). The daily AWS job (src/wiki_daily.py) skips a map not in the repo yet.
+  title_maps: {IN: config/india_wiki_titles.csv, HK: config/hk_wiki_titles.csv}
+  # A title counts from the first full week after its first revision of this size. Redirects are under
+  # ~200 bytes and a new stub ~400 (Alphabet_Inc., Aug 2015); later blanking by vandals is ignored.
+  min_article_bytes: 400
+  # Edit summaries: reverts and keyword tags (case-insensitive regexes, matched as whole words).
+  revert_pattern: 'revert\w*|rvv?|undid|undo\w*'
+  edit_tags:
+    earnings: ['earnings', 'quarterly', 'revenue', 'Q[1-4]', 'fiscal', 'net income', 'profit\w*']
+    ceo_executive: ['CEO', 'CFO', 'COO', 'chief executive', 'executives?', 'chairman', 'chairwoman', 'board']
+    legal: ['lawsuits?', 'sued', 'sues', 'court', 'legal', 'antitrust', 'settlement', 'fined?', 'investigation', 'SEC', 'FTC', 'DOJ']
+    acquisition_merger: ['acqui\w*', 'merger', 'merged?', 'takeover', 'buyout']
+    product_launch: ['launch\w*', 'products?', 'released?', 'unveil\w*', 'announce\w*']
+    layoff: ['layoffs?', 'laid off', 'job cuts?', 'redundanc\w*']
+    stock_shares: ['stocks?', 'shares?', 'market cap\w*', 'dividends?', 'buybacks?', 'share price', 'IPO', 'NASDAQ', 'NYSE', 'S&P']
+  # Sentiment of the article text added each week (src/wiki_sentiment.py), scored per sentence.
+  sentiment:
+    # model, revision and batch size: the shared top-level `sentiment` block (Joshua's scorer)
+    min_words: 5               # shorter fragments ("Wing Aviation") carry no tone
+    max_sentences_week: 60     # cap per stock-week, so a page rewrite doesn't dominate
+  edit_burst_ratio: 2.0       # an edit burst: edits >= 2x their 8-week median (Product Buzz Lead, step 3)
+  bootstrap: {n_resamples: 1000, ci: 0.95, seed: 42}
+  # Team split (Week 3 guide), shared with Reddit, India and HK. Wikipedia starts Jul 2015 and spike flags
+  # need 8 + 26 weeks of history, so the earliest usable train start is 2016.
+  split: {train: [2016-06-01, 2021-12-31], test: [2022-01-01, 2026-10-31]}
+  # FinBERT fine-tuned on Wikipedia edit sentences (src/wiki_finetune.py). Claude labels a seeded sample of
+  # sentences from weeks before the test split (silver, for training); a human labels a separate test-split
+  # sample (gold, for evaluation only). The tuned model is not used by any scorer until config `sentiment`
+  # points at it, which needs Joshua's agreement (shared scorer) and makes S4 a new trial.
+  finetune:
+    sentences: edit_sentiment_sentences_research_strategy.csv   # in data/processed/wikipedia/ (51 stocks)
+    n_silver: 3000
+    n_gold: 200
+    seed: 42
+    labeler_model: claude-opus-5-5   # same answer-key model as Joshua's Reddit labels
+    labeler_effort: medium
+    group_size: 20                   # sentences per labelling request (one request each would cost ~10x)
+    model_dir: models/finbert-wiki-v1
+    train: {lr: 2.0e-5, epochs: 4, batch_size: 16, max_len: 128, val_share: 0.1, warmup_share: 0.1,
+            weight_decay: 0.01}       # standard BERT fine-tuning values (Devlin et al. 2019; FinBERT paper)
+  # Wikipedia-only strategy (rules fixed before the first run; see src/wiki_strategy.py).
+  strategy:
+    hold_weeks: 4              # time-limit exit
+    stop_loss: 0.08            # exit after an 8% fall from entry
+    trend_days: 50             # entry needs close > 50-day average; exit when it closes below
+    max_weight: 0.10           # cap per stock
+    regime_days: 200           # SPY below its 200-day average -> half exposure
+    regime_exposure: 0.5
+  # S&P 500 expansion (src/wiki_sp500.py): views and edits of every constituent's article over the `years`
+  # up to `end`. Weeks before holdout_start go to the research table, later ones to a separate recent
+  # table (dashboard and spike checks only). Constituents are read from `list_page` as it stood the day
+  # before holdout_start, so nothing after it picks the stocks (members then still carry survivorship
+  # bias back to the window start).
+  sp500:
+    list_page: List of S&P 500 companies
+    end: 2026-10-31
+    years: 5
+    workers: 4                 # stocks pulled in parallel; Wikimedia allows far more, this stays polite
+  # Stocks beyond the 10 tracked ones, for strategy tests on 30+ names (the PDF's tgqm universe).
+  # Same shape as a tracked stock's `wikipedia:` entry: {language: title}.
+  strategy_universe:
+    US:
+      BRK-B: {en: Berkshire_Hathaway}
+      UNH: {en: UnitedHealth_Group}
+      JNJ: {en: Johnson_&_Johnson}
+      V: {en: Visa_Inc.}
+      PG: {en: Procter_&_Gamble}
+      XOM: {en: ExxonMobil}
+      HD: {en: Home_Depot}
+      MA: {en: Mastercard}
+      CVX: {en: Chevron_Corporation}
+      LLY: {en: Eli_Lilly_and_Company}
+      ABBV: {en: AbbVie}
+      MRK: {en: Merck_&_Co.}
+      PEP: {en: PepsiCo}
+      KO: {en: The_Coca-Cola_Company}
+      COST: {en: Costco}
+      AVGO: {en: Broadcom}
+      WMT: {en: Walmart}
+      MCD: {en: McDonald's}
+      CSCO: {en: Cisco}
+      TMO: {en: Thermo_Fisher_Scientific}
+      ABT: {en: Abbott_Laboratories}
+      ACN: {en: Accenture}
+      DHR: {en: Danaher_Corporation}
+      NKE: {en: 'Nike,_Inc.'}
+      TXN: {en: Texas_Instruments}
+      LIN: {en: Linde_plc}
+      ORCL: {en: Oracle_Corporation}
+      ADBE: {en: Adobe_Inc.}
+      CRM: {en: Salesforce}
+      QCOM: {en: Qualcomm}
+      HON: {en: Honeywell}
+      LOW: {en: Lowe's}
+      UPS: {en: United_Parcel_Service}
+      IBM: {en: IBM}
+      CAT: {en: Caterpillar_Inc.}
+      GS: {en: Goldman_Sachs}
+      MS: {en: Morgan_Stanley}
+      AMGN: {en: Amgen}
+      INTC: {en: Intel}
+      SBUX: {en: Starbucks}
+      BA: {en: Boeing}
+
+# The dashboard API (src/api/, Week 3). Data comes from the attention record tables the pipelines write
+# under processed/ (S3 bucket indicatorlab-data, or data/ locally) and the live quote tables.
+api:
+  cache_seconds: 600          # reread a table at most every 10 minutes
+  hot_ratio: 1.0              # "hot": trailing-7-day attention above its 8-week baseline
+  repeat_weeks: 3             # a spike "repeats" if the same source spiked in the 3 weeks before
+  # Trading sessions for the open/closed flag (exchange holidays are not modelled yet).
+  sessions:
+    us: {tz: America/New_York, hours: [["09:30", "16:00"]]}
+    india: {tz: Asia/Kolkata, hours: [["09:15", "15:30"]]}
+    hk: {tz: Asia/Hong_Kong, hours: [["09:30", "12:00"], ["13:00", "16:00"]]}
+  live_tables: {india: indicatorlab-live-india, hk: indicatorlab-live-hk}
+  vibe_key_param: /indicatorlab/vibe_api_key   # SSM SecureString read by /runs when VIBE_API_KEY is unset

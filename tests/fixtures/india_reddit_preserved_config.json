@@ -1,6 +1,6 @@
 {
-  "description": "Current shared main 13c58bc configuration fingerprints before India-only activation; no post data or credentials.",
-  "US": "56501595104298715e42343a9e7fb6736a2ebfb90759ac305c6a03bc54b0b01a",
+  "description": "Non-India configuration fingerprints; no post data or credentials. Taken on main 13c58bc before India-only activation, then US and shared refreshed when wikipedia merged main (b25d636): GOOGL's second Wikipedia article and the search's analyze/gemini/api/wikipedia/spike settings. India changes must not alter them.",
+  "US": "a599aa083cca1532f7c845fda4008fe5cdb86fb3c855f2c173ceb4ac13464e88",
   "HK": "de00f9d9abaed61ec2dccda679b73a395f237d70bb927100829c34164dc44aa0",
-  "shared": "1d34635d53d6e66cc62c8ee6190868f1cda5781e56de6c88381496be1266bda2"
+  "shared": "61c3fe029aab23d09b8e193c6e6cb603a5098729e64bb3430a8260c46d8ffe3c"
 }

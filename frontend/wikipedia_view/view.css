@@ -1,0 +1,10 @@
+/* Wikipedia (US) view: only what Joshua's page has no rule for. Colors are his tokens. */
+.wiki-input { font: inherit; font-size: 13px; color: var(--ink); background: var(--ctrl-bg); width: 120px;
+  border: 1px solid var(--ctrl-line); border-radius: var(--radius-sm); padding: 6px 10px; text-transform: uppercase; }
+.wiki-input:hover { border-color: var(--ink-2); }
+.wiki-input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#wikiRange { justify-content: flex-end; }
+.wiki-edits h3 { margin-bottom: var(--s2); }
+.wiki-edits td.text { white-space: normal; min-width: 260px; line-height: 1.45; }
+.wiki-edits td.text .sub { margin-top: var(--s1); }
+.wiki-edits td { vertical-align: top; }

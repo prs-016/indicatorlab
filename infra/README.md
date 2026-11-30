@@ -67,6 +67,102 @@ One arm64 image (`infra/reddit/Dockerfile`, FinBERT baked in) runs both jobs fro
 Alarms email `AlertEmail` (confirm the SNS subscription email first): the hourly run errors, two hours in a
 row with zero posts (or no run), no successful weekly run in 7 days, and a weekly task that exits non-zero.
 
+## Wikipedia daily job, API and dashboard (James, by hand)
+
+Deployed in the console, not with SAM, into the shared stack's Region, **us-east-2**. Pick it in the console's
+Region menu before creating anything. Lambda sets `AWS_REGION` itself; on a laptop, put `AWS_REGION=us-east-2` in `.env`. App Runner, the guide's choice for the API, has not accepted new customers since
+Apr 30, 2026. The API therefore runs on Lambda with a Function URL, which gives free HTTPS and fits the free
+tier. ECS Express Mode, AWS's replacement, needs a load balancer and an always-on task (about $25/month).
+
+| Piece | Runs as | Image | Writes / reads |
+|---|---|---|---|
+| Daily Wikipedia job | Lambda `indicatorlab-wikipedia-daily`, 06:00 UTC | `infra/wikipedia/Dockerfile` | writes `raw/wikipedia/date=…/`, `processed/wiki_current.parquet` |
+| API | Lambda `indicatorlab-api` + Function URL | `infra/api/Dockerfile` (Lambda Web Adapter + uvicorn) | reads `processed/`, the live tables, SSM `vibe_api_key`; writes `analyze/` (search jobs) |
+| Search worker | Lambda `indicatorlab-analyze`, invoked by the API | `infra/analyze/Dockerfile` (FinBERT, yfinance, Gemini) | writes `analyze/`, reads SSM `gemini_api_key` |
+| Dashboard | Amplify Hosting, manual deploy (zip) | `frontend/dashboard/` | calls the API |
+
+`processed/wiki_weekly.parquet` holds research weeks only, which no longer change. It is uploaded once
+(step 2) and never rewritten by the daily job.
+
+### Steps
+1. **Setup.** Sign in as your IAM user (see First login), then:
+   - `brew install awscli` and `aws configure` (region `us-east-2`);
+   - open Docker Desktop;
+   - check that `aws s3 ls s3://indicatorlab-data/processed/` lists the `reddit_*` tables.
+2. **Upload the research tables.** Copy file by file. Never `sync --delete`, which would remove other
+   people's tables.
+   ```bash
+   .venv/bin/python -m src.wiki_export
+   for f in wiki_weekly wiki_current wiki_edit_summaries prices_weekly; do
+     aws s3 cp data/processed/$f.parquet s3://indicatorlab-data/processed/$f.parquet; done
+   ```
+3. **Images.** Create the ECR repositories `indicatorlab-api` and `indicatorlab-wikipedia` (ECR → Create
+   repository). Then, from the repo root:
+   ```bash
+   ACCOUNT=$(aws sts get-caller-identity --query Account --output text); REG=$ACCOUNT.dkr.ecr.us-east-2.amazonaws.com
+   aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin $REG
+   for s in api wikipedia; do
+     docker buildx build --platform linux/arm64 --provenance=false -f infra/${s}/Dockerfile -t "$REG/indicatorlab-${s}:latest" --push .
+   done
+   ```
+   `--provenance=false` keeps the push a single-platform image, which is the only kind Lambda accepts.
+4. **Roles** (IAM → Roles → Create role → AWS service: Lambda). Attach `AWSLambdaBasicExecutionRole` to
+   each, plus these inline policies:
+   - `indicatorlab-wikipedia-role`:
+     - `s3:ListBucket` on `arn:aws:s3:::indicatorlab-data`;
+     - `s3:GetObject` on `arn:aws:s3:::indicatorlab-data/*` (pyarrow checks parent paths before writing);
+     - `s3:PutObject` only on `arn:aws:s3:::indicatorlab-data/raw/wikipedia/*` and
+       `…/processed/wiki_current.parquet`, so the job can't overwrite anyone else's tables;
+     - `cloudwatch:PutMetricData` on `*`.
+   - `indicatorlab-api-role`:
+     - `s3:ListBucket` on the bucket and `s3:GetObject` on `arn:aws:s3:::indicatorlab-data/*`;
+     - `dynamodb:Scan` on the two `indicatorlab-live-*` tables;
+     - `ssm:GetParameter` on `arn:aws:ssm:us-east-2:<account>:parameter/indicatorlab/vibe_api_key`;
+     - a second inline policy `indicatorlab-api-analyze`: `s3:PutObject` on `…/analyze/*` and
+       `lambda:InvokeFunction` on `indicatorlab-analyze`.
+   - `indicatorlab-analyze-role`: `s3:ListBucket` and `s3:GetObject` as above, `s3:PutObject` only on
+     `arn:aws:s3:::indicatorlab-data/analyze/*`, `ssm:GetParameter` on `…:parameter/indicatorlab/gemini_api_key`.
+5. **Daily job Lambda** (Lambda → Create function → Container image):
+   - name `indicatorlab-wikipedia-daily`, image `indicatorlab-wikipedia:latest`, architecture arm64, role
+     `indicatorlab-wikipedia-role`;
+   - Configuration → General: memory 1024 MB, timeout 15 min. A run takes about 4 minutes for ~150 stocks.
+   - Environment: `INDICATORLAB_DATA=s3://indicatorlab-data`, `WIKIMEDIA_CONTACT=<team contact address>`.
+   - Test with the event `{}`. Check the result's `rows` (about 146) and that `raw/wikipedia/date=…/` exists in S3.
+6. **Schedule** (EventBridge → Scheduler → Create schedule): recurring, cron `0 6 * * ? *`, time zone UTC,
+   flexible window off, target Lambda `indicatorlab-wikipedia-daily`, payload `{}`, create a new role.
+7. **Alarms** (CloudWatch → Alarms → Create), both notifying SNS `indicatorlab-reddit-alerts`:
+   - `AWS/Lambda` `Errors` for the function, Sum ≥ 1 over 1 day;
+   - `IndicatorLab` `WikiRowsWritten`, Sum < 1 over 1 day, with missing data treated as breaching (a run
+     that never happened alarms too).
+8. **API Lambda** (Container image `indicatorlab-api:latest`, arm64, role `indicatorlab-api-role`):
+   - memory 1024 MB, timeout 120 s (the spike-week endpoint waits for the worker, about 30 s for a busy week);
+   - env: `INDICATORLAB_DATA=s3://indicatorlab-data`, `INDICATORLAB_DATA_URI=s3://indicatorlab-data/processed`
+     (Joshua's `/reddit/` routes), `CORS_ORIGINS=http://localhost:5173`, and `VIBE_API_URL` once a Vibe server
+     exists (until then `/runs` answers 503), `ANALYZE_WORKER_FUNCTION=indicatorlab-analyze`.
+   - Configuration → Function URL → Create, auth type `NONE`, CORS left off (FastAPI handles it).
+   - Check:
+     ```bash
+     curl $URL/health; curl "$URL/attention/AAPL?source=wikipedia"; curl "$URL/hot?market=all"
+     ```
+8b. **Search worker** (any-stock search, M5/M6):
+   - SSM SecureString `/indicatorlab/gemini_api_key` (the key from `.env`, never printed);
+   - ECR repository `indicatorlab-analyze`; build it like step 3 with `infra/analyze/Dockerfile` (about 2.2 GB:
+     torch and FinBERT are baked in). In zsh, write `${s}` before `:latest`: `$s:l…` is a zsh modifier.
+   - Lambda `indicatorlab-analyze`: container image, arm64, role `indicatorlab-analyze-role`, memory 3008 MB,
+     timeout 600 s (a spike week with 100 Reddit posts took 237 s), env `INDICATORLAB_DATA=s3://indicatorlab-data`, `INDICATORLAB_DATA_URI=s3://indicatorlab-data/processed`
+     (Joshua's stored weekly Reddit counts, as the API) and `WIKIMEDIA_CONTACT` (as the daily job);
+     Configuration → Asynchronous invocation → retry attempts 0, so a failed job never calls Gemini twice.
+   - Check: `curl -X POST $URL/analyze -H 'content-type: application/json' -d '{"ticker":"NVDA","market":"us"}'`,
+     then `curl $URL/analyze/<job_id>` until `status` is `done`.
+9. **Dashboard.**
+   - Set `window.INDICATORLAB_API` in `frontend/dashboard/config.js` to the Function URL, with no trailing
+     slash.
+   - Zip the two files: `cd frontend/dashboard && zip ../dashboard.zip index.html config.js`.
+   - Amplify → Create new app → Deploy without Git → upload the zip.
+   - Add the `https://…amplifyapp.com` origin to the API's `CORS_ORIGINS` (comma-separated). Redeploy by
+     uploading a new zip.
+10. **Post** the API URL and the dashboard link in the chat.
+
 ## Deploy, in order (Joshua)
 
 Prerequisites: `brew install awscli aws-sam-cli colima docker docker-buildx`, then `colima start`.
