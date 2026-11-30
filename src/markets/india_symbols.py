@@ -57,6 +57,12 @@ def _roster_names() -> dict[str, str]:
     return names
 
 
+@cache
+def nifty100_symbols() -> frozenset[str]:
+    """Return the validated NIFTY 100 ticker roster without Wikipedia lookups."""
+    return frozenset(_roster_names())
+
+
 def india_names(*, include_parent_proxies: bool = False) -> dict[str, dict]:
     """Return an independent metadata mapping keyed by tracked .NS symbols.
 
