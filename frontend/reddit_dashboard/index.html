@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta name="india-historical-api" content="">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Indicator Lab</title>
@@ -388,6 +389,7 @@ pre { font: 12px/1.5 var(--mono); background: var(--bg-deep); border: 1px solid 
       <a href="#spikes" data-view="spikes">Spikes</a>
       <a href="#strategies" data-view="strategies">Strategies</a>
       <a href="#data" data-view="data">Data status</a>
+      <a href="#india-history" data-view="india-history" id="indiaHistoryNav" hidden>India history</a>
     </nav>
   </div>
 </header>
@@ -612,6 +614,26 @@ pre { font: 12px/1.5 var(--mono); background: var(--bg-deep); border: 1px solid 
       </section>
     </div>
   </section>
+  <section class="view" id="view-india-history" data-view="india-history" hidden>
+    <div class="page-head"><h1>India historical prices</h1><p>Historical Data — Not Live</p></div>
+    <section class="panel">
+      <form id="indiaHistoryAccess">
+        <label>Historical access token <input id="indiaHistoryToken" type="password" required autocomplete="off"></label>
+        <button type="submit">Unlock</button>
+      </form>
+      <form id="indiaHistoryFilters" hidden>
+        <label>Stock <select id="indiaHistorySymbol"></select></label>
+        <label>From <input id="indiaHistoryStart" type="date"></label>
+        <label>To <input id="indiaHistoryEnd" type="date"></label>
+        <button type="submit">Apply</button>
+      </form>
+      <p id="indiaHistoryStatus" role="status">Enter the access token to view prices.</p>
+      <div class="tablewrap"><table id="indiaHistoryTable"></table></div>
+      <button id="indiaHistoryPrev" type="button" disabled>Previous</button>
+      <button id="indiaHistoryNext" type="button" disabled>Next</button>
+      <button id="indiaHistoryLock" type="button" hidden>Lock</button>
+    </section>
+  </section>
 </main>
 
 <script>
@@ -657,7 +679,10 @@ function table(el, cols, rows, empty = "No data yet. Run the analysis to fill th
 function segPress(el, attr, value) { el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr] === String(value)))); }
 
 // ---------------------------------------------------------------- router
+const indiaHistoryBase = document.querySelector('meta[name="india-historical-api"]').content.trim().replace(/\/$/, "");
+const indiaHistoryEnabled = indiaHistoryBase.startsWith("https://");
 const VIEWS = ["home", "now", "stock", "spikes", "strategies", "data"];
+if (indiaHistoryEnabled) VIEWS.push("india-history");
 let current = null;
 function route() {
   const [v0, t, w] = location.hash.replace(/^#/, "").split("/");
@@ -1222,6 +1247,83 @@ $("rebuild").onclick = async () => {
   pollRebuild();
 };
 
+if (indiaHistoryEnabled) {
+  $("indiaHistoryNav").hidden = false;
+  const tokenInput = $("indiaHistoryToken");
+  const status = $("indiaHistoryStatus");
+  const select = $("indiaHistorySymbol");
+  const filters = $("indiaHistoryFilters");
+  const prev = $("indiaHistoryPrev");
+  const next = $("indiaHistoryNext");
+  const lock = $("indiaHistoryLock");
+  const size = 25;
+  let token = "", offset = 0, generation = 0;
+
+  async function historicalGet(path) {
+    const r = await fetch(indiaHistoryBase + "/demo/india/" + path,
+      {headers: {Authorization: "Bearer " + token}, cache: "no-store"});
+    if (!r.ok) throw Error(r.status === 401 ? "Historical access denied." : "Historical prices unavailable.");
+    return r.json();
+  }
+
+  function resetHistory(message) {
+    generation++;
+    token = "";
+    tokenInput.value = "";
+    filters.hidden = lock.hidden = true;
+    prev.disabled = next.disabled = true;
+    $("indiaHistoryTable").replaceChildren();
+    status.textContent = message;
+  }
+
+  async function loadHistory(at) {
+    const request = ++generation;
+    prev.disabled = next.disabled = true;
+    const params = new URLSearchParams({symbol: select.value, offset: at, limit: size});
+    for (const [name, id] of [["start", "indiaHistoryStart"], ["end", "indiaHistoryEnd"]]) {
+      if ($(id).value) params.set(name, $(id).value);
+    }
+    try {
+      const page = await historicalGet("prices?" + params);
+      if (generation !== request) return;
+      offset = at;
+      table($("indiaHistoryTable"), [
+        {h: "Symbol", f: r => esc(r.symbol)},
+        {h: "Trading date", f: r => esc(r.trading_date)},
+        {h: "Adjusted close (INR)", num: true, f: r => esc(r.adjusted_close_inr)},
+        {h: "Source", f: r => esc(r.source)},
+      ], page.records, "No historical closes match these filters.");
+      status.textContent = page.records.length
+        ? `${at + 1}–${at + page.records.length} of ${page.total} closes`
+        : "No matching closes.";
+      prev.disabled = at === 0;
+      next.disabled = at + page.records.length >= page.total;
+    } catch (error) {
+      if (generation === request) resetHistory(error.message);
+    }
+  }
+  $("indiaHistoryAccess").onsubmit = async event => {
+    event.preventDefault();
+    const entered = tokenInput.value;
+    resetHistory("Checking access…");
+    token = entered;
+    const request = generation;
+    try {
+      const {symbols} = await historicalGet("symbols");
+      if (generation !== request) return;
+      select.replaceChildren(...symbols.map(name => new Option(name, name)));
+      filters.hidden = lock.hidden = false;
+      await loadHistory(0);
+    } catch (error) {
+      if (generation === request) resetHistory(error.message);
+    }
+  };
+  filters.onsubmit = e => { e.preventDefault(); loadHistory(0); };
+  select.onchange = () => loadHistory(0);
+  prev.onclick = () => loadHistory(Math.max(0, offset - size));
+  next.onclick = () => loadHistory(offset + size);
+  lock.onclick = () => resetHistory("Enter the access token to view prices.");
+}
 window.addEventListener("hashchange", route);
 // show the right page before data arrives, so nothing flashes while it loads
 { const v0 = location.hash.slice(1).split("/")[0], v = VIEWS.includes(v0) ? v0 : "home";
