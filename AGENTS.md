@@ -504,3 +504,11 @@ The workspace suite passed 353 tests; the indexed-only export independently
 passed 353 tests with the external Vibe checkout supplied. Bundle verification
 and staged whitespace checks pass; original scientific/history files are intact.
 This is staging approval only, not permission to commit, push, PR or merge.
+
+## N6 WATM execution scope
+
+Use `src.india_n6.N6Runner` with the committed N6 evaluation configuration.
+Its scoped calls extend only the N6 roster and cutoff. Ordinary Week 3
+calls keep the original scope. See
+[the N6 Strategy Log](india_research/submission/n6_20261130/README.md) for
+the runner interface, reviewed input requirements, and pinned B3 dependency.

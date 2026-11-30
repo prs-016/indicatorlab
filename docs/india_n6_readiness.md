@@ -28,8 +28,8 @@ can be reused and what must be supplied before the one held-out evaluation.
 ## Held-out execution and dashboard artifacts
 
 Use the pinned WATM strategy, the Vibe India engine and the B3 market layer.
-Execution still needs an explicit N6 scope binding for the existing runner,
-which enforces the old India basket and 2025 cutoff, plus approved starting
+The existing runner now accepts the exact N6 configuration through
+`src.india_n6.N6Runner`. Production execution still needs approved starting
 INR cash. Supply hash-verified prices and the benchmark from the warm-up
 through the test cutoff, a reviewed NSE calendar and aligned INR/USD rates,
 and eligible point-in-time Wikipedia inputs. The frozen attention gate

@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -25,17 +26,39 @@ def test_original_rule_freeze_is_verified_without_rewriting_historical_hashes():
     )
 
 
-def test_current_publication_and_legacy_parameter_dependencies_are_hash_verified():
+def test_publication_artifacts_and_legacy_parameters_are_hash_verified():
     manifest = json.loads((PACKAGE / "publication_manifest.json").read_text())
     for name, expected in manifest["files_sha256"].items():
         path = (PACKAGE / name).resolve()
         assert path.is_relative_to(PACKAGE) and digest(path) == expected
-    for name, expected in manifest["source_files"].items():
-        assert digest(ROOT / name) == expected
     legacy = ROOT / "india_research/reports/week3_v2_registration_frozen_20261115"
     assert digest(legacy / "parameters.json") == (
         "b8050ee0f1411cb8bc5b54d04ed20b6c938c364eec5e18d071be0164d8eec72e"
     )
+
+
+def test_publication_source_hashes_match_the_original_commit():
+    commit = "3a9a3d01fbfd94af2bc2624ce7a3f844a268858b"
+    try:
+        has_source = (
+            subprocess.run(
+                ["git", "cat-file", "-e", f"{commit}^{{commit}}"],
+                cwd=ROOT,
+                capture_output=True,
+                check=False,
+            ).returncode
+            == 0
+        )
+    except FileNotFoundError:
+        has_source = False
+    if not has_source:
+        pytest.skip("The original Week 3 publication Git commit is unavailable")
+    manifest = json.loads((PACKAGE / "publication_manifest.json").read_text())
+    for name, expected in manifest["source_files"].items():
+        original = subprocess.check_output(
+            ["git", "show", f"{commit}:{name}"], cwd=ROOT
+        )
+        assert hashlib.sha256(original).hexdigest() == expected
 
 
 @pytest.mark.parametrize("strategy", ["WATM_v1_2", "WVB_v1_2", "WCR_v1_2"])

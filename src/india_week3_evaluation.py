@@ -4,12 +4,23 @@ import numpy as np
 import pandas as pd
 
 from src.india_backtest import annualized_sharpe
+from src.india_n6 import active_n6
 from src.india_week3_strategies import _time
 
 SPLITS = {
     "train": ("2016-06-01", "2021-12-31"),
     "test": ("2022-01-01", "2025-09-30"),
 }
+
+
+def split_bounds(split: str):
+    """Resolve date boundaries for the current explicit evaluation scope."""
+    scope = active_n6.get()
+    if scope is None:
+        dates = SPLITS[split]
+    else:
+        dates = {"train": scope.train, "test": scope.test}[split]
+    return tuple(pd.Timestamp(date, tz="UTC") for date in dates)
 
 
 def net_metrics(returns: pd.Series, split: str) -> dict:
@@ -23,7 +34,7 @@ def net_metrics(returns: pd.Series, split: str) -> dict:
         Sharpe and compounded net return. Does not certify calendar completeness,
         costs or provenance; missing/infinite returns fail in the shared helper.
     """
-    start, end = (pd.Timestamp(t, tz="UTC") for t in SPLITS[split])
+    start, end = split_bounds(split)
     if not returns.index.is_unique or not returns.index.is_monotonic_increasing:
         raise ValueError("Sorted unique daily returns required")
     for t in returns.index:

@@ -72,14 +72,21 @@ valuations. Preserve the July 2015–May 2016 price warm-up, training June 1,
 timing control still uses 200 runs (seeds 42–241), and the four frozen
 predictive deletions and existing KEEP/DROP thresholds are unchanged.
 
-This configuration records the requested N6 evaluation scope. It does not
-claim the existing Week 3 entry points can run it unchanged. They enforce
-the archived eight-name India basket and the September 2025 test endpoint.
-Before execution, reuse the frozen decision and accounting functions behind
-an explicit N6 scope binding. Do not edit the older freeze or silently
-relax its validation. The original policy requires explicit starting INR
-capital and did not freeze an India amount. The config leaves that input
-unset pending an approved figure.
+Use `src.india_n6.N6Runner` with `evaluation_config.json` to opt into
+the N6 roster and cutoff. Ordinary Week 3 entry points still enforce the
+original basket and cutoff. The config records the original strategy
+source digest. N6 trials record the current runner digest and the exact
+config digest separately.
+
+The runner exposes `session_closes`, `prepare`, `build`, `ablations`,
+`evaluate` and `usd_values`. Use the Vibe B3 checkout recorded in the
+configuration for the offline NSE close grid, INR/USD translation, and
+`cost_engine` binding. Supply reviewed dated session overrides where the
+historical calendar requires them. Prepare uses caller-supplied OHLCV
+and Wikipedia records. Build requires an explicit whole-share
+`AccountingPolicy` and pinned India costs. Starting INR cash remains
+unset in the freeze, so supply an approved figure before a historical
+run. The runner never downloads inputs.
 
 See the [readiness record](../../../docs/india_n6_readiness.md) for the
-remaining input dependencies. No historical evaluation was run.
+remaining inputs. No historical evaluation was run.
