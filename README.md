@@ -223,3 +223,12 @@ This template is intentionally simple so students can focus on the science inste
 - frontend UI/UX code in `frontend/`
 - CI checks
 - docs pages
+
+## Hong Kong final-week research
+
+[Jack's final-week handoff](docs/hk_final/README.md) documents the K4 comparison
+adapter, K5 USD portfolio integration, and the five newly authorized non-momentum
+research hypotheses. Install `pip install -r requirements.txt`; the native
+calendar confirmation needs `exchange-calendars`. Research ends October 31,
+2026. Saved outputs and unresolved team/AWS acceptance are reported separately;
+opening a dashboard never reruns this study or places a trade.

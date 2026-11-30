@@ -1,3 +1,28 @@
+# Active HK final-week work (2026-11-29)
+
+- The user now authorizes K4-K7 and specifically replaces the unknown team-final
+  selection with five new, advanced non-momentum HK hypotheses. Keep that study
+  exploratory; do not describe it as the team's November 22 selected strategy.
+- `src/hk_final/` contains the B4/B5 contract adapter, strictly prior-information
+  weekly features, lot/cash simulator, immutable registration runner and isolated
+  native-engine confirmation. Inputs are existing saved prices, never fabricated
+  Reddit/Wikipedia counts. The dated roster is survivorship-biased, not historical
+  membership. Research ends October 31, 2026; November data is display-only.
+- Register rules, source/input hashes and source commit before evaluation. Run all
+  TRAIN base/ablations, freeze the nominee, then run each TEST path once. Preserve
+  registration and execution-start records; never tune on observed TEST results.
+- `exchange-calendars` is required for the isolated Vibe calendar confirmation.
+  Install `pip install -r requirements.txt`. Test `tests/test_hk_final*.py`.
+- B6 lives on a separate Vibe fork branch, in additive `backtest/cross_market*`
+  modules. It injects native market engines and explicit calendar hooks; existing
+  single-market entry points, India implementation and protected app internals stay
+  unchanged. No AWS deployment, broker trading, main push or teammate message is
+  authorized. The user will receive publication instructions after local review.
+- Preserve shared `code_review.md`; put HK review notes in the handoff/PR text.
+  Do not commit raw Yahoo data or private native-input arrays. Canonical public
+  summaries are `results/final/hk/`, `results/final/cross_market/`,
+  `results/cross_market/` and `results/for_slides/jack.md`.
+
 # AGENTS.md
 
 ## Project overview
