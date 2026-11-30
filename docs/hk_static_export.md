@@ -16,8 +16,9 @@ and writes local files; it does not create resources, start a collector, upload
 the website or invalidate CloudFront. A local directory with the same
 `processed/` and `raw/` layout also works for offline QA.
 
-`infra/dashboard/deploy.sh` supplies this root before its existing hosting and
-upload steps. **Do not run that deployment script until the team approves
+`infra/dashboard/deploy.sh` includes HK only when `INDICATORLAB_HK_EXPORT_URI`
+is set (for example `s3://indicatorlab-data`); unset, it publishes the US-only
+site as before. **Do not set it for a deployment until the team approves HK
 publication.** Merging alone does not publish files. The hosting stack and
 existing US data/research functions are unchanged.
 
