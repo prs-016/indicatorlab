@@ -1,0 +1,188 @@
+{
+  "run_id": "hk-five-non-momentum-20261129",
+  "markets": [
+    "us",
+    "in",
+    "hk"
+  ],
+  "factors": [
+    {
+      "name": "downside_risk_balance",
+      "decay_vs_us": {
+        "in": null,
+        "hk": null
+      },
+      "decay_metrics_vs_us": {
+        "in": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        },
+        "hk": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        }
+      },
+      "deflated_sharpe": {
+        "us": null,
+        "in": null,
+        "hk": null
+      },
+      "us": null,
+      "in": null,
+      "hk": {
+        "ic_mean": 0.042656360722785204,
+        "ic_ir": 0.1375835774243059,
+        "ls_sharpe_local": null,
+        "ls_sharpe_usd": null
+      }
+    },
+    {
+      "name": "liquidity_quality",
+      "decay_vs_us": {
+        "in": null,
+        "hk": null
+      },
+      "decay_metrics_vs_us": {
+        "in": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        },
+        "hk": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        }
+      },
+      "deflated_sharpe": {
+        "us": null,
+        "in": null,
+        "hk": null
+      },
+      "us": null,
+      "in": null,
+      "hk": {
+        "ic_mean": 0.03439222626176771,
+        "ic_ir": 0.1410005032172978,
+        "ls_sharpe_local": null,
+        "ls_sharpe_usd": null
+      }
+    },
+    {
+      "name": "overnight_gap_reversion",
+      "decay_vs_us": {
+        "in": null,
+        "hk": null
+      },
+      "decay_metrics_vs_us": {
+        "in": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        },
+        "hk": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        }
+      },
+      "deflated_sharpe": {
+        "us": null,
+        "in": null,
+        "hk": null
+      },
+      "us": null,
+      "in": null,
+      "hk": {
+        "ic_mean": 0.01618276719607188,
+        "ic_ir": 0.1188718146569248,
+        "ls_sharpe_local": null,
+        "ls_sharpe_usd": null
+      }
+    },
+    {
+      "name": "pca_residual_reversion",
+      "decay_vs_us": {
+        "in": null,
+        "hk": null
+      },
+      "decay_metrics_vs_us": {
+        "in": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        },
+        "hk": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        }
+      },
+      "deflated_sharpe": {
+        "us": null,
+        "in": null,
+        "hk": null
+      },
+      "us": null,
+      "in": null,
+      "hk": {
+        "ic_mean": 0.0026975271330359854,
+        "ic_ir": 0.01780868559145477,
+        "ls_sharpe_local": null,
+        "ls_sharpe_usd": null
+      }
+    },
+    {
+      "name": "shrinkage_minimum_variance",
+      "decay_vs_us": {
+        "in": null,
+        "hk": null
+      },
+      "decay_metrics_vs_us": {
+        "in": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        },
+        "hk": {
+          "ic_mean": null,
+          "ic_ir": null,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null
+        }
+      },
+      "deflated_sharpe": {
+        "us": null,
+        "in": null,
+        "hk": null
+      },
+      "us": null,
+      "in": null,
+      "hk": {
+        "ic_mean": 0.06973362867355948,
+        "ic_ir": 0.2134029002646679,
+        "ls_sharpe_local": null,
+        "ls_sharpe_usd": null
+      }
+    }
+  ],
+  "market_status": {
+    "hk": {
+      "status": "ok",
+      "error": null
+    }
+  },
+  "decay_definition": "metric_HK_or_India / metric_US; scalar decay is IC mean",
+  "dsr_status": "unavailable: needs daily returns and complete ledger"
+}

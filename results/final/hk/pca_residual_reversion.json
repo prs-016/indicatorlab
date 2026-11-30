@@ -1,0 +1,81 @@
+{
+  "strategy": "pca_residual_reversion",
+  "what_it_does": "Buy unusually negative short-horizon residuals after removing three common PCA risk components; this is contrarian, long-only selection, not a market-neutral arbitrage book.",
+  "ic_mean": 0.0026975271330359854,
+  "ic_ir": 0.01780868559145477,
+  "ic_weeks": 251,
+  "sharpe": -0.3767083087584952,
+  "return": -0.46578112775731295,
+  "max_drawdown": -0.5335945791404948,
+  "turnover": 407.78468864556123,
+  "n_periods": 1185,
+  "sharpe_usd": -0.38118005479849665,
+  "train_sharpe": -0.043940871946198605,
+  "random_baseline_percentile": 55.50000000000001,
+  "deflated_sharpe": {
+    "observed_sharpe": -0.02373039289968365,
+    "expected_maximum_sharpe": 0.045993033137050804,
+    "deflated_sharpe_ratio": 0.008218400472684894,
+    "n_trials": 391,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015445199278242248,
+    "skew": -0.030908270228244574,
+    "kurtosis": 6.594803843881502,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "dsr_calibration": "approximate; historical trial dispersion incomplete",
+  "benchmark_sharpe": 0.12286857642485259,
+  "decision": "DROP",
+  "fees_hkd": 3471501.410732431,
+  "orders": 4599,
+  "why": "negative training Sharpe; did not beat HSI risk-adjusted return; below the 90th random-control percentile; did not clear the exploratory search correction; drawdown exceeded 30 percent",
+  "original_deflated_sharpe": {
+    "observed_sharpe": -0.02373039289968363,
+    "expected_maximum_sharpe": 0.046223823730862666,
+    "deflated_sharpe_ratio": 0.008041853995310363,
+    "n_trials": 369,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015616194943771807,
+    "skew": -0.030908270228245542,
+    "kurtosis": 6.594803843881502,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "corrected_train_sharpe": -0.020960934449235264,
+  "interpretation": "The rank signal was nearly zero, while frequent basket changes incurred HK costs. Removing PCA did better in training, so extra model complexity did not establish an edge.",
+  "turnover_annualized": 86.71876923095479,
+  "native_confirmation": {
+    "strategy": "pca_residual_reversion",
+    "confirmed_at": "2026-11-30T05:16:15.963091+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": -0.37039383685488314,
+      "return": -0.4617044027661723,
+      "max_drawdown": -0.5332382572017218,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": -0.3748583426967634,
+      "return": -0.4649438597758526,
+      "max_drawdown": -0.5349735265731581,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": -0.4649438597758524
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": -0.3767083087584952,
+    "sharpe_difference": 0.006314471903612062,
+    "within_point_one": true,
+    "fills": 4604,
+    "research_orders": 4599,
+    "input_sha256": "ce1ab59e0735ea1857d32e96e0ed57b336bc6d8a0d1d14fd439d7466cb40b4f2",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  }
+}

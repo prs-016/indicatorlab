@@ -1,0 +1,48 @@
+{
+  "selected_at": "2026-11-30T05:10:19.790150+00:00",
+  "strategy": "downside_risk_balance",
+  "ranked_train": [
+    {
+      "strategy": "downside_risk_balance",
+      "sharpe": 0.532897323212443,
+      "return": 0.382733207650239,
+      "max_drawdown": -0.27434289088555897,
+      "turnover": 23.737504341729196,
+      "n_periods": 1381
+    },
+    {
+      "strategy": "liquidity_quality",
+      "sharpe": 0.2603988803002867,
+      "return": 0.15284301650672472,
+      "max_drawdown": -0.2638237830585436,
+      "turnover": 78.7193584865218,
+      "n_periods": 1381
+    },
+    {
+      "strategy": "shrinkage_minimum_variance",
+      "sharpe": 0.16380804685883765,
+      "return": 0.07533469395124293,
+      "max_drawdown": -0.2872486482163059,
+      "turnover": 37.555658819160485,
+      "n_periods": 1381
+    },
+    {
+      "strategy": "overnight_gap_reversion",
+      "sharpe": 0.0009894162124156288,
+      "return": -0.09207149996258257,
+      "max_drawdown": -0.33799123194881797,
+      "turnover": 419.2049641926853,
+      "n_periods": 1381
+    },
+    {
+      "strategy": "pca_residual_reversion",
+      "sharpe": -0.043940871946198605,
+      "return": -0.14575914777860643,
+      "max_drawdown": -0.4688356345987449,
+      "turnover": 458.62459956195266,
+      "n_periods": 1381
+    }
+  ],
+  "rule": "Highest TRAIN net HKD Sharpe among the five, lexical tie-break; nominee may still DROP. Freeze before TEST.",
+  "selection_before_test": true
+}

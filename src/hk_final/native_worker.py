@@ -38,7 +38,8 @@ def main() -> None:
             confirmations.append(json.loads(destination.read_text()))
             continue
         input_path = args.study / (strategy + "_native_input.npz")
-        data = np.load(input_path, allow_pickle=False)
+        with np.load(input_path, allow_pickle=False) as archive:
+            data = {name: archive[name] for name in archive.files}
         dates = pd.DatetimeIndex(data["dates"])
         codes = data["codes"].tolist()
         target_dates = dates[data["decision_positions"]].tz_localize(
@@ -60,7 +61,13 @@ def main() -> None:
                 if not calendar.is_session(day):
                     raise ValueError("Unexpected bar outside the XHKG calendar")
                 session = calendar.schedule.loc[day]
-                opened.append(session.open)
+                # Sourced B3 late opening, not a 09:30 fill on a suspended morning:
+                # https://www.sse.com.cn/services/hkexsc/disclo/announ/c/c_20231009_5727317.shtml
+                opened.append(
+                    pd.Timestamp("2023-10-09T06:00Z")
+                    if str(day.date()) == "2023-10-09"
+                    else session.open
+                )
                 rows.append(
                     {
                         "open": float(data["open"][position, column]),

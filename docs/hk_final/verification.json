@@ -1,0 +1,41 @@
+{
+  "verified_artifacts": 31,
+  "accounting": {
+    "results/final/cross_market": {
+      "rows": 1252,
+      "maximum_usd_residual": 4.656612873077393e-10
+    },
+    "results/cross_market/b6_demo": {
+      "rows": 2808,
+      "maximum_usd_residual": 1.862645149230957e-09
+    }
+  },
+  "reviewed_client_date": "2026-11-29",
+  "verified_at_utc": "2026-11-30T06:03:11.657629+00:00",
+  "unchanged_original_price_files": 95,
+  "source_checkout_read_only": "/Users/jackgui/Desktop/hk/indicatorlab-Jack",
+  "strategy_test_portfolios_reexecuted_for_publication": false,
+  "checks": {
+    "indicatorlab_full": "1009 passed;84 skipped;35 warnings",
+    "portfolio_mode": "15 passed",
+    "hsi_backend": "1248 passed;23 skipped",
+    "hsi_frontend": "1089 passed;TypeScript and build passed",
+    "hsi_postformat_regression": "109 passed",
+    "black_ruff": "scoped checks passed",
+    "vibe_safety_gates": "both passed;preexisting settings.py env-pop warning",
+    "remaining_full_suite": "2 failures also reproduced on unchanged upstream2c4f208e;see REVIEW.md"
+  },
+  "code_sha256": {
+    "src/hk_final/__init__.py": "efd62973ed829848a21b852b797ff92fc123711c9154d09aa65b44e977252067",
+    "src/hk_final/acquire_sample.py": "0f22294c6af9e158a0a3509867a2e99ec76f9a8b3971bd193ef7890715620ae0",
+    "src/hk_final/calendar_supplement.py": "07b2bb7b4751276d0096325863972abcd1567c9b18ab87f6a5ed5124569349f9",
+    "src/hk_final/compare.py": "87085f52b4b8007a9819fa345b6f4ad1d40f53b3c1e5877cb051ab2040da3de4",
+    "src/hk_final/features.py": "f01a8025246ed3a04fe291d5f58b67b38f6d5c3198bce1fc9a4bd47fb02c7496",
+    "src/hk_final/native_worker.py": "065dc0dc93514f1b2a425fa70ff66138db3baad1c40d2e729e3a1a2411625edd",
+    "src/hk_final/package.py": "1d641084205f9b75a0eb558dd643b1ac7efabe6315e78469f88aa0cdc21ac887",
+    "src/hk_final/simulation.py": "3388ca120a8107f6b9f7074b2aade3075d028d8fb6e92e100b41d708ab764ab0",
+    "src/hk_final/study.py": "ae621c8bab945bbc52579d0b59a8586b22c7b2f344b0636f417e565172c3cdd2",
+    "src/hk_final/three_market.py": "ffbce9b37b7b8ca23e9dcf34c5a47e98410291cf394a14d77bf17ac6a6ab4b8a",
+    "src/hk_final/verify.py": "f2c00fd20a2a7055632878c8ec2dd2b1f56f218c3d03bc4046ffbb27bbf9325c"
+  }
+}

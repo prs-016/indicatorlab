@@ -43,3 +43,14 @@ logs/
 *.ndjson
 # generated static sites (src/reddit/dashboard_export.py)
 build/
+
+# Reviewed derived HK summaries; private price/target arrays remain ignored.
+!results/final/
+results/final/*
+!results/final/hk/
+!results/final/cross_market/
+!results/cross_market/
+!results/for_slides/
+results/for_slides/*
+!results/for_slides/jack.md
+results/**/*.npz

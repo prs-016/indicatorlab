@@ -1,0 +1,167 @@
+[
+  {
+    "strategy": "pca_residual_reversion",
+    "confirmed_at": "2026-11-30T05:16:15.963091+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": -0.37039383685488314,
+      "return": -0.4617044027661723,
+      "max_drawdown": -0.5332382572017218,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": -0.3748583426967634,
+      "return": -0.4649438597758526,
+      "max_drawdown": -0.5349735265731581,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": -0.4649438597758524
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": -0.3767083087584952,
+    "sharpe_difference": 0.006314471903612062,
+    "within_point_one": true,
+    "fills": 4604,
+    "research_orders": 4599,
+    "input_sha256": "ce1ab59e0735ea1857d32e96e0ed57b336bc6d8a0d1d14fd439d7466cb40b4f2",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  },
+  {
+    "strategy": "shrinkage_minimum_variance",
+    "confirmed_at": "2026-11-30T05:17:01.328023+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": 0.7970561136245591,
+      "return": 0.820332354942646,
+      "max_drawdown": -0.2660264074816281,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": 0.7891917586340177,
+      "return": 0.8093776147637006,
+      "max_drawdown": -0.2712628416186418,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": 0.8093776147637011
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": 0.7985746621734159,
+    "sharpe_difference": -0.0015185485488568018,
+    "within_point_one": true,
+    "fills": 3050,
+    "research_orders": 3094,
+    "input_sha256": "26c3259a487c88592325fc456a0b1b483988dee6248756d6fd6c1b7b4292d4d3",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  },
+  {
+    "strategy": "downside_risk_balance",
+    "confirmed_at": "2026-11-30T05:17:47.039297+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": 0.9182851450568369,
+      "return": 0.7132906621523498,
+      "max_drawdown": -0.24449911604728003,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": 0.9066303002161757,
+      "return": 0.7029800977084828,
+      "max_drawdown": -0.25009800606177035,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": 0.7029800977084821
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": 0.9165347071221923,
+    "sharpe_difference": 0.0017504379346445775,
+    "within_point_one": true,
+    "fills": 3102,
+    "research_orders": 3164,
+    "input_sha256": "6fb64970d2ff8f7939db22f64c8d4c2e75140c0145c6e4b9c995c1ba49ca50ab",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  },
+  {
+    "strategy": "liquidity_quality",
+    "confirmed_at": "2026-11-30T05:18:32.185637+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": 0.6866648631472433,
+      "return": 0.562075262127161,
+      "max_drawdown": -0.3021331564754509,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": 0.6771881836412784,
+      "return": 0.5526747103047989,
+      "max_drawdown": -0.3072284926339893,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": 0.5526747103047986
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": 0.6900925220233544,
+    "sharpe_difference": -0.0034276588761110727,
+    "within_point_one": true,
+    "fills": 2219,
+    "research_orders": 2259,
+    "input_sha256": "6361929d2fa224e623bf1b53cdb1b5a072da029710649e36b3053b6abc578aa1",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  },
+  {
+    "strategy": "overnight_gap_reversion",
+    "confirmed_at": "2026-11-30T05:19:17.759416+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": -0.2765989105762451,
+      "return": -0.39218401361133426,
+      "max_drawdown": -0.5150027366281187,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": -0.28153722500634915,
+      "return": -0.3958418435616825,
+      "max_drawdown": -0.5147066442351051,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": -0.3958418435616829
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": -0.2772491897689848,
+    "sharpe_difference": 0.0006502791927397444,
+    "within_point_one": true,
+    "fills": 4519,
+    "research_orders": 4509,
+    "input_sha256": "e058c236973db3cc75a05939e62393e25e6c19af197b03b39138f396d70b4d66",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  }
+]

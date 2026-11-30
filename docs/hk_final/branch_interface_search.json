@@ -1,0 +1,96 @@
+{
+  "checked_at": "2026-11-30T05:43:38.017863+00:00",
+  "read_only": true,
+  "branches": [
+    {
+      "ref": "origin/HK",
+      "sha": "f014d2d81949aefb97b0d3dddb3a0a4bd898940c",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/Jack",
+      "sha": "1c96116da68a44defe93fa5e4203281bc6ec151f",
+      "matching_paths": [
+        "origin/Jack:contributions/final_week/K3/K3_HK_INCREMENTAL.patch",
+        "origin/Jack:contributions/final_week/K3/VALIDATION.json",
+        "origin/Jack:contributions/week4/B2/COEXISTENCE_CURRENT_B3.json",
+        "origin/Jack:contributions/week4/B2/VALIDATION.json",
+        "origin/Jack:contributions/week4/B3/B3_HK_MARKET_LAYER.patch",
+        "origin/Jack:contributions/week4/B3/HK_MARKET_LAYER.md",
+        "origin/Jack:contributions/week4/B3/MANIFEST.json",
+        "origin/Jack:contributions/week4/B3/VALIDATION.json"
+      ]
+    },
+    {
+      "ref": "origin/docs/indicatorlab-readme",
+      "sha": "326f953d699eca512933b87beb4d21ac48d41781",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/feat/hk-dashboard-integration",
+      "sha": "9f2a9c4390d0d021f05db197aad65e3a0fe1e4e9",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/feat/hk-live-collector",
+      "sha": "146c10558bf2d2976bf07d1d2bd0c4da3a823e8e",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/feature/india-live-service",
+      "sha": "94a2759413a5808551975a88c34fff2a449e2744",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/feature/india-reddit-integration",
+      "sha": "31da20bc3acd1533593f4f3cd5a7cdb9c12d9708",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/feature/india-symbols-n1",
+      "sha": "b90ceb36acb96ee471631f7f20b7b532b57eff5b",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/feature/india-week3-research",
+      "sha": "76810c0cb7a5d3ec53b4e773ef3c65a5dbb042cb",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/feature/india-wikipedia-integration",
+      "sha": "a0152791738adf331df6059e635e958341659869",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/india",
+      "sha": "02625ce32dee742f75e923cd0177dbaba4fd2944",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/main",
+      "sha": "aaeba1465b88b2f0e37dcdf8accabc84fa21ca49",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/reddit",
+      "sha": "49bc17f54d716b41667a6a3dcacfbcfa31402565",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/reddit-on-demand",
+      "sha": "9d08bbde1624e399bab50ec25c393ede7fa84ad2",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/sentiment-scorer",
+      "sha": "c6235baf07f2562f77a4730d78802bcf6996eb43",
+      "matching_paths": []
+    },
+    {
+      "ref": "origin/wikipedia",
+      "sha": "5e5415306d902f4a055307eb2ff742dd94a1cd26",
+      "matching_paths": []
+    }
+  ],
+  "finding": "Available source/contribution branches contain a B4 schema proposal, India live/symbol modules and prior research, but no India B3 calendar/FX market-layer or B5 report implementation was located. This does not rule out a private/unpushed/external contribution."
+}

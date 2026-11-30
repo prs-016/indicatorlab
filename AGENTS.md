@@ -22,6 +22,16 @@
   Do not commit raw Yahoo data or private native-input arrays. Canonical public
   summaries are `results/final/hk/`, `results/final/cross_market/`,
   `results/cross_market/` and `results/for_slides/jack.md`.
+- The five TEST paths and accepted native/sample runs are complete. Do not
+  repeat them for reporting. The TRAIN-only calendar supplement proves unchanged
+  TEST targets; original outputs and registration stay retained.
+- The comparison accepts both guide envelopes and the team's B4 index/native IC
+  format. `--existing-report` fills HK only. Missing long-short results stay null.
+- `three_market.py --india-calendar` accepts the shared strict SessionCalendar
+  format. The existing live map starts November 24, after the research cutoff;
+  historical NSE sessions and owner acceptance remain pending.
+- `python -m src.hk_final.verify` verifies published hashes/accounting without
+  strategy execution. Read `docs/hk_final/STATUS.md` and `PUBLICATION.md` first.
 
 # AGENTS.md
 

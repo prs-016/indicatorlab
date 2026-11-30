@@ -1,0 +1,9 @@
+{
+  "python": "3.14.0",
+  "numpy": "2.4.1",
+  "pandas": "2.3.3",
+  "scipy": "1.17.1",
+  "sklearn": "1.8.0",
+  "exchange_calendars": "4.13.2",
+  "frozen_vibe_base": "2c4f208e"
+}

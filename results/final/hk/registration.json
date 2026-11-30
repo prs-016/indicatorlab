@@ -1,0 +1,740 @@
+{
+  "source_code_commit": "e4f299cb0ed81033bd035bb03ed9a41f9da2d27a",
+  "registered_at": "2026-11-30T05:09:26.334419+00:00",
+  "status": "registered_before_evaluation",
+  "authorization": "User requested five advanced non-momentum strategies on 2026-11-29; not a verified November 22 team selection",
+  "train": [
+    "2016-06-01",
+    "2021-12-31"
+  ],
+  "test": [
+    "2022-01-01",
+    "2026-10-31"
+  ],
+  "holdout_start": "2026-11-01",
+  "universe_count": 95,
+  "universe": "Dated 95-name operational HSI roster; retrospective membership, IPO availability retained",
+  "strategies": {
+    "pca_residual_reversion": "Buy unusually negative short-horizon residuals after removing three common PCA risk components; this is contrarian, long-only selection, not a market-neutral arbitrage book.",
+    "shrinkage_minimum_variance": "Allocate to liquid stocks using a long-only, capped minimum-variance portfolio with Ledoit-Wolf covariance shrinkage; no past-return trend is rewarded.",
+    "downside_risk_balance": "Prefer stocks with smaller historical tail losses and balance their downside risk; the allocation uses downside deviation rather than a momentum forecast.",
+    "liquidity_quality": "Prefer low price-impact and high-low spread proxies with smaller tail risk; this is a liquidity-quality portfolio, not a return-trend rule.",
+    "overnight_gap_reversion": "Buy stocks with unusually negative recent overnight gaps after removing market exposure, expecting partial reversal rather than continuation."
+  },
+  "variants": "None; five fixed hypotheses, no parameter search",
+  "signal_lookback_sessions": 126,
+  "execution": "Weekly first native session open, strictly prior information; 95% budget; 10% name cap; long-only",
+  "selection": "Highest TRAIN net HKD Sharpe among the five, lexical tie-break; nominee may still DROP. Freeze before TEST.",
+  "ablations": {
+    "primary": "PCA to one common component; covariance to diagonal; downside risk to total volatility; omit spread; omit gap beta, respectively",
+    "equal_weight": "Same selected stocks but equal weights, still 10% capped"
+  },
+  "random_controls": 200,
+  "random_seed": 20261129,
+  "costs": {
+    "slippage_per_side": 0.001,
+    "commission": 0.00015,
+    "levy": 5.65e-05,
+    "settlement": 2e-05,
+    "duty": "ceil(HKD notional * 0.0013 from 2021-08-01 through 2023-11-16; 0.001 otherwise), both sides"
+  },
+  "fees_limit": "Other charges retain the existing Vibe model; broker-specific extras and personal taxes are not certified all-in costs",
+  "fx": "HKD per USD, divide local equity; date close conservatively usable next UTC midnight, forward only; availability is an explicit research assumption",
+  "prior_recorded_invocations": 354,
+  "dsr_policy": "Upstream DSR; 354 known prior invocations plus all 15 new base/ablation hypotheses; trial dispersion from 15 train paths. Approximate because complete prior trial returns are not available.",
+  "keep_rule": "TRAIN Sharpe>0, TEST Sharpe>HSI, TEST random percentile>=90, approximate DSR>=0.95, TEST drawdown>-0.30. Otherwise DROP. IC is diagnostic, especially for risk-only models.",
+  "research_limits": [
+    "Historical membership and board lots are not point-in-time",
+    "Older 2022-2025 history was already observed in prior studies; this is exploratory, not a new untouched holdout",
+    "Yahoo histories are retrieval-time adjusted vintages; feature adjusted-close returns and nominal split-adjusted execution/dividend accounting differ from as-traded historical share units",
+    "No HK Reddit, Wikipedia or LLM scores are invented; these five signals use saved OHLCV only"
+  ],
+  "method_sources": [
+    "https://math.nyu.edu/~avellane/AvellanedaLeeStatArb20090616.pdf",
+    "https://ledoit.net/honey.pdf",
+    "https://doi.org/10.1111/j.1540-6261.2012.01729.x"
+  ],
+  "source_hashes": {
+    "__init__.py": "efd62973ed829848a21b852b797ff92fc123711c9154d09aa65b44e977252067",
+    "compare.py": "748d8d4b0fe08d72e2cc1df0918627595fcc6977a1b3477a800f29276a5905ba",
+    "features.py": "3bc317ec52ba0961791e2824d2f5a4fe0a0f4726ba706d853e61acecf4ef1503",
+    "native_worker.py": "24cc3b07956930330241277a6539061e3cc2ab13d084e56409ada6683336820f",
+    "simulation.py": "3388ca120a8107f6b9f7074b2aade3075d028d8fb6e92e100b41d708ab764ab0",
+    "study.py": "ae621c8bab945bbc52579d0b59a8586b22c7b2f344b0636f417e565172c3cdd2"
+  },
+  "upstream_statistics_sha256": "49967ce6f9666e9bfe5c9485677b6cdc43165bffa4fc24bcd7121cf61ebe5a24",
+  "inputs": {
+    "stocks": {
+      "0001.HK": {
+        "sha256": "fd70ead628c4b3e8b69863b013fb44d10760e470e785ce4f6a1a4b953321159f",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0002.HK": {
+        "sha256": "08f529c4a7a3877ea2751324dade74b0b2ada5e3b7cd2b9778c9da9af0031390",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0003.HK": {
+        "sha256": "5cef91c802eafb76d33106d3c868873ce3c243a73b0f07b9d6e00da613c06cf4",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0005.HK": {
+        "sha256": "7f6a6862d291248c9455f89a17c4ae51207f5c066304692de07bd53f43334e18",
+        "first_date": "2000-01-03",
+        "last_date": "2026-10-30",
+        "bars": 6687,
+        "research_rows_after_cutoff": 0
+      },
+      "0006.HK": {
+        "sha256": "b0166bcf3fc6f5012253bc553ad080463bbf22e9cae70daf84b50f5fc5d40063",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0012.HK": {
+        "sha256": "e6aff078a7678f25d4b7b3dc289a7bf62e1646eba9b068e1541aa6728ecd38dd",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0016.HK": {
+        "sha256": "a7bd84f54a6736ebb3e5bca76dc7bbc2fd6e58ae184548047a116e7ca3fdb9b5",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0027.HK": {
+        "sha256": "fd695e13150836a4a434e0ca25cc18546341e23247950f9e0a6054e0cfd0b3b6",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0066.HK": {
+        "sha256": "4961543bbd52322f2707faf7c984c447aee69d52dd37776a7452200717f18a24",
+        "first_date": "2000-10-09",
+        "last_date": "2026-10-30",
+        "bars": 6487,
+        "research_rows_after_cutoff": 0
+      },
+      "0101.HK": {
+        "sha256": "623538643298890cc58d42b4f0ca11babf4841fae5ae7d733bac403e02f9fd7b",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0175.HK": {
+        "sha256": "b892e320c692722e4f47170ef4d8f303dd729a8717b6e4ad5ba31d3c306ada2a",
+        "first_date": "2005-09-29",
+        "last_date": "2026-10-30",
+        "bars": 5199,
+        "research_rows_after_cutoff": 0
+      },
+      "0241.HK": {
+        "sha256": "5a3de55ebcdeeb34e0722757cdbb8bb2b817611afee56b07a80b789dc0526a47",
+        "first_date": "2004-03-22",
+        "last_date": "2026-10-30",
+        "bars": 5587,
+        "research_rows_after_cutoff": 0
+      },
+      "0267.HK": {
+        "sha256": "ed81b1a1c939d63c49244dd6e48372ac07d49ffd325ab01ce280ea612e8deb82",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0285.HK": {
+        "sha256": "ee7e479e378c3727b56323e29fd56d3ee62298d3a8dbebda584dd27b50b21b88",
+        "first_date": "2007-12-20",
+        "last_date": "2026-10-30",
+        "bars": 4648,
+        "research_rows_after_cutoff": 0
+      },
+      "0288.HK": {
+        "sha256": "6146540b99cd978735a5db8e626aadf7f2b604123280b8fad64c53957e06bb56",
+        "first_date": "2014-08-05",
+        "last_date": "2026-10-30",
+        "bars": 3015,
+        "research_rows_after_cutoff": 0
+      },
+      "0291.HK": {
+        "sha256": "3faf2c79053dabdbb7c712587a94f585cf8d617b83962b27800d449161509f93",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0300.HK": {
+        "sha256": "fca95319d6f8989573403b3cbcc468ecff6325fc50b4fb3cb7b53c6aa45a37f9",
+        "first_date": "2024-07-05",
+        "last_date": "2026-10-30",
+        "bars": 513,
+        "research_rows_after_cutoff": 0
+      },
+      "0316.HK": {
+        "sha256": "e59b50d4a3a012e18df26425d180624a7db325c1083549b583e111eddc822972",
+        "first_date": "2004-04-15",
+        "last_date": "2026-10-30",
+        "bars": 5569,
+        "research_rows_after_cutoff": 0
+      },
+      "0322.HK": {
+        "sha256": "6418fa74833450a4b80b6494fc36d4e677390e6921948509cc12d41ad7818026",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0386.HK": {
+        "sha256": "043d89009d804e6e62856c4d89d9481e28aeb4f6350a92a07e92120032d3f89a",
+        "first_date": "2000-10-19",
+        "last_date": "2026-10-30",
+        "bars": 6479,
+        "research_rows_after_cutoff": 0
+      },
+      "0388.HK": {
+        "sha256": "f6c482c50e956aa1d69940c8be3eff2870e98c16d63291f321943271388eeb3e",
+        "first_date": "2000-06-27",
+        "last_date": "2026-10-30",
+        "bars": 6561,
+        "research_rows_after_cutoff": 0
+      },
+      "0669.HK": {
+        "sha256": "47d914dc9fd3c5523c13890293d9fc0d531cb636ed3c9107795b6b8471e9ecb2",
+        "first_date": "2004-06-14",
+        "last_date": "2026-10-30",
+        "bars": 5527,
+        "research_rows_after_cutoff": 0
+      },
+      "0688.HK": {
+        "sha256": "60b58b7627bdd4e19c952a2743be19629fe8f37f5acb3fe01f1ec4267f745ae9",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0700.HK": {
+        "sha256": "b9e5fa4efb0efcd35e1acbabc9be69cb3ea104c602d1549a0360ac5915c19ca8",
+        "first_date": "2004-06-16",
+        "last_date": "2026-10-30",
+        "bars": 5525,
+        "research_rows_after_cutoff": 0
+      },
+      "0728.HK": {
+        "sha256": "cade16cb013129959b4ad0a695345c489526f8a33cce8d704d83a3700e9f015b",
+        "first_date": "2002-11-15",
+        "last_date": "2026-10-30",
+        "bars": 5938,
+        "research_rows_after_cutoff": 0
+      },
+      "0762.HK": {
+        "sha256": "5865c6ef07ade529d6a559d82ae6ea85d4036e41aa163fa324db80f31b4bb38e",
+        "first_date": "2000-06-22",
+        "last_date": "2026-10-30",
+        "bars": 6564,
+        "research_rows_after_cutoff": 0
+      },
+      "0823.HK": {
+        "sha256": "4f4387498203d8cb8ed53c06fdb23a5df32f004a2ba3edef617f306c00cc8937",
+        "first_date": "2007-10-31",
+        "last_date": "2026-10-30",
+        "bars": 4684,
+        "research_rows_after_cutoff": 0
+      },
+      "0836.HK": {
+        "sha256": "d58c5fefa3b60fe2100ed52c22a7393cf94d107a73633a313b9cd95b3c58b009",
+        "first_date": "2003-11-12",
+        "last_date": "2026-10-30",
+        "bars": 5680,
+        "research_rows_after_cutoff": 0
+      },
+      "0857.HK": {
+        "sha256": "662544dae41719bbe84c2d82401b537bc15203150e79dbc91f6bf5d555b18662",
+        "first_date": "2000-04-07",
+        "last_date": "2026-10-30",
+        "bars": 6618,
+        "research_rows_after_cutoff": 0
+      },
+      "0868.HK": {
+        "sha256": "cfcf4924bf436f5430307bde680f91d0875694fe6210515dfbbeed3cfc2abff6",
+        "first_date": "2005-02-03",
+        "last_date": "2026-10-30",
+        "bars": 5359,
+        "research_rows_after_cutoff": 0
+      },
+      "0883.HK": {
+        "sha256": "acb30c7113625286b8134ebe9cb76c280979407c7b8bed17281dc9a6af072403",
+        "first_date": "2004-03-17",
+        "last_date": "2026-10-30",
+        "bars": 5590,
+        "research_rows_after_cutoff": 0
+      },
+      "0939.HK": {
+        "sha256": "ad1053685807604c018085774caa75cb7f8e0eb46c85acc052508ce553af0e76",
+        "first_date": "2005-10-27",
+        "last_date": "2026-10-30",
+        "bars": 5180,
+        "research_rows_after_cutoff": 0
+      },
+      "0941.HK": {
+        "sha256": "5074c0435d34d619cd736fb9bb60d5f23a59bb8787472b07048d161336c75569",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "0960.HK": {
+        "sha256": "4a69886e57321c845573314a427ba5ccabea490977e7d33c7b4adb0b675c7ad5",
+        "first_date": "2009-11-19",
+        "last_date": "2026-10-30",
+        "bars": 4176,
+        "research_rows_after_cutoff": 0
+      },
+      "0968.HK": {
+        "sha256": "6fe0a260c89bf54ebc42ce5082dce41fb430f061156e426f88d37a47d0705616",
+        "first_date": "2013-12-12",
+        "last_date": "2026-10-30",
+        "bars": 3172,
+        "research_rows_after_cutoff": 0
+      },
+      "0981.HK": {
+        "sha256": "11620f164a39af0fc0ee4518316671a5b6f8ee9c265297ff7931b900b79b9846",
+        "first_date": "2004-03-18",
+        "last_date": "2026-10-30",
+        "bars": 5589,
+        "research_rows_after_cutoff": 0
+      },
+      "0992.HK": {
+        "sha256": "16496571b3e3d2408694140c23bc8c252c3fcd91a61d028a16948f54d12af990",
+        "first_date": "2000-03-22",
+        "last_date": "2026-10-30",
+        "bars": 6630,
+        "research_rows_after_cutoff": 0
+      },
+      "1024.HK": {
+        "sha256": "3277a3db62580abf46389db727a685a3a97fc6ff8bf7c41707c3ae2cc35496d5",
+        "first_date": "2021-02-05",
+        "last_date": "2026-10-30",
+        "bars": 1408,
+        "research_rows_after_cutoff": 0
+      },
+      "1038.HK": {
+        "sha256": "7d638feebf4f34ed3f9e22c06e07841af63383d93b9ff63685fac1c8f796dea5",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "1044.HK": {
+        "sha256": "a465025fd42b0abaf4ff47db53ee976dc45924007fb79a6c11faaef93a0b232a",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "1088.HK": {
+        "sha256": "8bced0c6670b328ce56ff292a0f5e2aa9b1c6202985025073dd50d809b4a3ecf",
+        "first_date": "2005-06-15",
+        "last_date": "2026-10-30",
+        "bars": 5273,
+        "research_rows_after_cutoff": 0
+      },
+      "1093.HK": {
+        "sha256": "043871b4c9f1e3b43f011b6c1d1d831ddf41afc9fd5c0c6e5cbe74083193a762",
+        "first_date": "2003-05-13",
+        "last_date": "2026-10-30",
+        "bars": 5811,
+        "research_rows_after_cutoff": 0
+      },
+      "1099.HK": {
+        "sha256": "5ecd35dfac146cbebf813500b8732e8db68cff1a14086b617ca0de89ae467bb1",
+        "first_date": "2009-09-23",
+        "last_date": "2026-10-30",
+        "bars": 4215,
+        "research_rows_after_cutoff": 0
+      },
+      "1109.HK": {
+        "sha256": "cb490d77278f0239d8205e3fcbb0123dbfcb55170a1f7a839c015ad419872b7e",
+        "first_date": "2000-01-04",
+        "last_date": "2026-10-30",
+        "bars": 6686,
+        "research_rows_after_cutoff": 0
+      },
+      "1113.HK": {
+        "sha256": "7b6baccc626633e598ef59a4c4b15f83fd7176c09ae42d28307492e793f1e0ce",
+        "first_date": "2015-06-03",
+        "last_date": "2026-10-30",
+        "bars": 2812,
+        "research_rows_after_cutoff": 0
+      },
+      "1177.HK": {
+        "sha256": "a95c79b8e771855c913abe5ba4f1da856e9529e11de457937973c654472a404c",
+        "first_date": "2004-05-12",
+        "last_date": "2026-10-30",
+        "bars": 5550,
+        "research_rows_after_cutoff": 0
+      },
+      "1209.HK": {
+        "sha256": "a309c88df3d7386a4d1b8433b15fc36b1c3edca970f01179c70fa8567c107319",
+        "first_date": "2020-12-09",
+        "last_date": "2026-10-30",
+        "bars": 1448,
+        "research_rows_after_cutoff": 0
+      },
+      "1211.HK": {
+        "sha256": "c2072eb0dc37e921adf1a99df478e95c8b6ab7e4235a1a6a23f9bd94010993cf",
+        "first_date": "2002-07-31",
+        "last_date": "2026-10-30",
+        "bars": 6015,
+        "research_rows_after_cutoff": 0
+      },
+      "1299.HK": {
+        "sha256": "77320e8c6b46176cbb9a791fcb59b2141e0ea4d6525d914cbbe13304992de1b1",
+        "first_date": "2010-10-29",
+        "last_date": "2026-10-30",
+        "bars": 3942,
+        "research_rows_after_cutoff": 0
+      },
+      "1347.HK": {
+        "sha256": "dec64c4b62fa418dee35794d4c03e3629eadcd5cce0ddd0f551428c840b154f9",
+        "first_date": "2014-10-15",
+        "last_date": "2026-10-30",
+        "bars": 2967,
+        "research_rows_after_cutoff": 0
+      },
+      "1378.HK": {
+        "sha256": "20b7c7349a6a701688cc6f163f1cd008a1307ef3e7e74dc16193ed42870b071a",
+        "first_date": "2011-03-24",
+        "last_date": "2026-10-30",
+        "bars": 3841,
+        "research_rows_after_cutoff": 0
+      },
+      "1398.HK": {
+        "sha256": "572ee33f0737addcee5beaf3a7064e3f9fd381b248db8effde33dd3d29d390a9",
+        "first_date": "2006-10-27",
+        "last_date": "2026-10-30",
+        "bars": 4931,
+        "research_rows_after_cutoff": 0
+      },
+      "1519.HK": {
+        "sha256": "a8b6f27fb9231c73b1a18b2ca6b6aa2c185ee4f6e7b6f97cf9b50a497053990f",
+        "first_date": "2023-10-27",
+        "last_date": "2026-10-30",
+        "bars": 740,
+        "research_rows_after_cutoff": 0
+      },
+      "1801.HK": {
+        "sha256": "55b094433a56e36595b0ec3a825d855c7644ad298f38b51be3f6d2b5bd804888",
+        "first_date": "2018-10-31",
+        "last_date": "2026-10-30",
+        "bars": 1968,
+        "research_rows_after_cutoff": 0
+      },
+      "1810.HK": {
+        "sha256": "06a37addb0c6bd2ee3940287f5ebe8d364e609607546db7b6b456c07e7ab70e9",
+        "first_date": "2018-07-09",
+        "last_date": "2026-10-30",
+        "bars": 2047,
+        "research_rows_after_cutoff": 0
+      },
+      "1876.HK": {
+        "sha256": "2fdf017eca44dcbbb9b40489add535394f1377d123d83237f93a45724f8165e6",
+        "first_date": "2019-09-30",
+        "last_date": "2026-10-30",
+        "bars": 1743,
+        "research_rows_after_cutoff": 0
+      },
+      "1928.HK": {
+        "sha256": "8dbd0f5fbf5ca037b3b13112d4a4596f95927d06b9fa0dab03f02b2e627efc97",
+        "first_date": "2009-11-30",
+        "last_date": "2026-10-30",
+        "bars": 4169,
+        "research_rows_after_cutoff": 0
+      },
+      "1929.HK": {
+        "sha256": "cc89c13de21174df82cd3a2de78b507b8f8c5b33cefe6a2efec211136170094e",
+        "first_date": "2011-12-15",
+        "last_date": "2026-10-30",
+        "bars": 3661,
+        "research_rows_after_cutoff": 0
+      },
+      "1997.HK": {
+        "sha256": "20cc6ecac5688297d6f81e52e1b8bfe1c5647b5bc8d17efd3366d3b2e1290f4e",
+        "first_date": "2017-11-15",
+        "last_date": "2026-10-30",
+        "bars": 2203,
+        "research_rows_after_cutoff": 0
+      },
+      "2015.HK": {
+        "sha256": "730d6cf34486bc924db1f928a9ef6dbcd13293c587636aeed67653ff54db0f90",
+        "first_date": "2021-08-12",
+        "last_date": "2026-10-30",
+        "bars": 1282,
+        "research_rows_after_cutoff": 0
+      },
+      "2020.HK": {
+        "sha256": "606507ef9291984aa9101413f36d268e49e2428eb05fb9071570507297fc5774",
+        "first_date": "2007-07-10",
+        "last_date": "2026-10-30",
+        "bars": 4762,
+        "research_rows_after_cutoff": 0
+      },
+      "2057.HK": {
+        "sha256": "08c9784fd27e7f712bd9e7de506094c062072f5cb2089e9e99cd556079653d49",
+        "first_date": "2020-09-29",
+        "last_date": "2026-10-30",
+        "bars": 1495,
+        "research_rows_after_cutoff": 0
+      },
+      "2269.HK": {
+        "sha256": "5e2bab5dfa279648ff66c1d0310a8356ef12b6711e22e79471251b071f37b178",
+        "first_date": "2017-06-13",
+        "last_date": "2026-10-30",
+        "bars": 2312,
+        "research_rows_after_cutoff": 0
+      },
+      "2313.HK": {
+        "sha256": "a84df401d40941b87fc369edd4b276886cd0dd7bdc9bf08627c9479c75b9000f",
+        "first_date": "2005-11-24",
+        "last_date": "2026-10-30",
+        "bars": 5160,
+        "research_rows_after_cutoff": 0
+      },
+      "2318.HK": {
+        "sha256": "24bb9bd15af50984f7cd949925a845f1f80841b91c358286b6fab89b52cbdd58",
+        "first_date": "2004-06-24",
+        "last_date": "2026-10-30",
+        "bars": 5519,
+        "research_rows_after_cutoff": 0
+      },
+      "2319.HK": {
+        "sha256": "75dd85d827bebde95763d020dc94531cf28a274187e894f07b9d546cf4dc7e9b",
+        "first_date": "2004-06-10",
+        "last_date": "2026-10-30",
+        "bars": 5529,
+        "research_rows_after_cutoff": 0
+      },
+      "2331.HK": {
+        "sha256": "5c65f53141f5cc16f76c092479398eed5b1fa89ade95c01054f0f741e98e4f0e",
+        "first_date": "2004-06-28",
+        "last_date": "2026-10-30",
+        "bars": 5517,
+        "research_rows_after_cutoff": 0
+      },
+      "2338.HK": {
+        "sha256": "b55700f1143b7fdb505c54823ccf3f554dcf0b7f02effaf2483436737661d547",
+        "first_date": "2004-03-11",
+        "last_date": "2026-10-30",
+        "bars": 5594,
+        "research_rows_after_cutoff": 0
+      },
+      "2359.HK": {
+        "sha256": "9727b311f00e241c0b3d6c2e03e14a4eae76220f8d38fa12e26a46e9d1d8558b",
+        "first_date": "2018-12-13",
+        "last_date": "2026-10-30",
+        "bars": 1937,
+        "research_rows_after_cutoff": 0
+      },
+      "2382.HK": {
+        "sha256": "94c25e3b7bcc310011e313c62f62a728bbe307d73d01c23b67d4bca1b5d4b370",
+        "first_date": "2007-06-15",
+        "last_date": "2026-10-30",
+        "bars": 4777,
+        "research_rows_after_cutoff": 0
+      },
+      "2388.HK": {
+        "sha256": "57594ade2994ec4b9c9c4e25aaf790428e82aae7ff183cfb135097d0f4acffef",
+        "first_date": "2002-07-25",
+        "last_date": "2026-10-30",
+        "bars": 6019,
+        "research_rows_after_cutoff": 0
+      },
+      "2600.HK": {
+        "sha256": "bc9783e6c506299c1e5d5e84941dcbb8ba89aa984badf2ba91c3cc082749e067",
+        "first_date": "2001-12-12",
+        "last_date": "2026-10-30",
+        "bars": 6180,
+        "research_rows_after_cutoff": 0
+      },
+      "2618.HK": {
+        "sha256": "e9a7c3efb4a22a010fa765494715e4b5367888d0c738a1cb8b50836438372850",
+        "first_date": "2021-05-28",
+        "last_date": "2026-10-30",
+        "bars": 1334,
+        "research_rows_after_cutoff": 0
+      },
+      "2628.HK": {
+        "sha256": "3b78f5839eefc8e6efef243a9c91ae7c91129883fdbb6f6619fdfb5b4176af89",
+        "first_date": "2003-12-18",
+        "last_date": "2026-10-30",
+        "bars": 5654,
+        "research_rows_after_cutoff": 0
+      },
+      "2688.HK": {
+        "sha256": "2ebaa751e6f7ff8efe1c7dcbe2a5c19f25131a61bb0632a471c37f27fdf35b3d",
+        "first_date": "2001-05-10",
+        "last_date": "2026-10-30",
+        "bars": 6334,
+        "research_rows_after_cutoff": 0
+      },
+      "2899.HK": {
+        "sha256": "96378369017fcecdab40d35e9c18927c7f046426d956ae448e70d79d0c736dc2",
+        "first_date": "2003-12-23",
+        "last_date": "2026-10-30",
+        "bars": 5651,
+        "research_rows_after_cutoff": 0
+      },
+      "3690.HK": {
+        "sha256": "1bb15baf8633cd3a4b3ecb349cee65a1469c75ff67b10e132e122eabcf0093b7",
+        "first_date": "2018-09-20",
+        "last_date": "2026-10-30",
+        "bars": 1994,
+        "research_rows_after_cutoff": 0
+      },
+      "3692.HK": {
+        "sha256": "14d53c81a106c3befb8c5ceb499650778fb6636f05b326f1335dcad563000491",
+        "first_date": "2019-06-14",
+        "last_date": "2026-10-30",
+        "bars": 1818,
+        "research_rows_after_cutoff": 0
+      },
+      "3750.HK": {
+        "sha256": "03df10f833755a705fd0afdce52c2653b0d856fe0011e9c8160c7cd04267e157",
+        "first_date": "2025-05-20",
+        "last_date": "2026-10-30",
+        "bars": 360,
+        "research_rows_after_cutoff": 0
+      },
+      "3968.HK": {
+        "sha256": "09d2ccbc6aebd872b9e2ce7015cfbf60adaf38a73f05782494e7345b9f78f54c",
+        "first_date": "2006-09-22",
+        "last_date": "2026-10-30",
+        "bars": 4955,
+        "research_rows_after_cutoff": 0
+      },
+      "3988.HK": {
+        "sha256": "4d3514aecf35abe4fc4f768d4312c2db8abee15df5fe2fbc909c9a49dd0adaa6",
+        "first_date": "2006-06-01",
+        "last_date": "2026-10-30",
+        "bars": 5036,
+        "research_rows_after_cutoff": 0
+      },
+      "3993.HK": {
+        "sha256": "a7c024f344e37c9126adf949da0c66cbbfc5e717b8b8dbb69664c36e0385978a",
+        "first_date": "2007-04-26",
+        "last_date": "2026-10-30",
+        "bars": 4811,
+        "research_rows_after_cutoff": 0
+      },
+      "6160.HK": {
+        "sha256": "7fdc323f7cd06a4f508576ef8514148bd6213f9a511a0d386d65df1ae7069fbe",
+        "first_date": "2018-08-08",
+        "last_date": "2026-10-30",
+        "bars": 2025,
+        "research_rows_after_cutoff": 0
+      },
+      "6181.HK": {
+        "sha256": "5068ccfb68e2f15d9f3e1fe5d659fc789a3eceefa2197184bd79088c1e2ca063",
+        "first_date": "2024-06-28",
+        "last_date": "2026-10-30",
+        "bars": 576,
+        "research_rows_after_cutoff": 0
+      },
+      "6618.HK": {
+        "sha256": "fe18265f12712864d7a44e2142edb98cdc3c82643afc63d14330667b762d5330",
+        "first_date": "2020-12-08",
+        "last_date": "2026-10-30",
+        "bars": 1449,
+        "research_rows_after_cutoff": 0
+      },
+      "6690.HK": {
+        "sha256": "349eca5859f4f2da832d664a805a5c2e0fae456f7237bcc6a4d1cae96f2b2981",
+        "first_date": "2020-12-23",
+        "last_date": "2026-10-30",
+        "bars": 1438,
+        "research_rows_after_cutoff": 0
+      },
+      "6862.HK": {
+        "sha256": "67deb5417086ec45d3bf0308979abe833e354ecaa60a1fdcc7c154a03f29d11f",
+        "first_date": "2018-09-26",
+        "last_date": "2026-10-30",
+        "bars": 1991,
+        "research_rows_after_cutoff": 0
+      },
+      "9618.HK": {
+        "sha256": "560b7fdd02f3b89ba1aa21debd0af8583058882fd380f0860c03555e9d4f01ad",
+        "first_date": "2020-06-18",
+        "last_date": "2026-10-30",
+        "bars": 1566,
+        "research_rows_after_cutoff": 0
+      },
+      "9633.HK": {
+        "sha256": "2128a8255487b18e93206e957d69d88f1b00ff8b418be1653e5f1a6e3effeae6",
+        "first_date": "2020-09-08",
+        "last_date": "2026-10-30",
+        "bars": 1510,
+        "research_rows_after_cutoff": 0
+      },
+      "9888.HK": {
+        "sha256": "cb95f1b58d2132d60eb4289c5aeec8f1b95f4c47769454c8a4e0afc94837349a",
+        "first_date": "2021-03-23",
+        "last_date": "2026-10-30",
+        "bars": 1378,
+        "research_rows_after_cutoff": 0
+      },
+      "9901.HK": {
+        "sha256": "46ac58a970fe6af4704e973e9f199e3427a205fa13f6a9bbab9f19e1e05448af",
+        "first_date": "2020-11-09",
+        "last_date": "2026-10-30",
+        "bars": 1470,
+        "research_rows_after_cutoff": 0
+      },
+      "9961.HK": {
+        "sha256": "62c3e49a5e11df1c80d0b3f66af18ca9d6cdfb07871595cbae489a7652fc16f0",
+        "first_date": "2021-04-19",
+        "last_date": "2026-10-30",
+        "bars": 1362,
+        "research_rows_after_cutoff": 0
+      },
+      "9988.HK": {
+        "sha256": "59d0aed052c52fe86c58b0157b5070ca65727d8061e766a921ecbcd9a16f35af",
+        "first_date": "2019-11-26",
+        "last_date": "2026-10-30",
+        "bars": 1704,
+        "research_rows_after_cutoff": 0
+      },
+      "9992.HK": {
+        "sha256": "f310d895c6fceca54b192710c3bb94d9fa2859d19e7123e1233e43a9e50ce240",
+        "first_date": "2020-12-11",
+        "last_date": "2026-10-30",
+        "bars": 1446,
+        "research_rows_after_cutoff": 0
+      },
+      "9999.HK": {
+        "sha256": "07f7c3af694538cf03c2c36252f50f33e0f73aea6e0665aaadcee0e0eff69c77",
+        "first_date": "2020-06-11",
+        "last_date": "2026-10-30",
+        "bars": 1571,
+        "research_rows_after_cutoff": 0
+      }
+    },
+    "source": "existing frozen Yahoo retrieval; no point-in-time membership claim",
+    "benchmark_sha256": "d3ace4aaec549420c9213ff49cac27a2b807f2aa2934d6165518d70dca1f2e9d",
+    "fx_sha256": "5f4f7aaf5192ce6f41431b3e2461ae8aa40d84cd3859296937793dd8783ce612",
+    "lots_sha256": "b85bc89b3a2eec1337d1f392dfc9aa6860b069e9766b3a1ba0dee525b670868d",
+    "roster_sha256": "080e2d5ad4107d302de6a47b0b6b767a86b64fcc6b71ee97d0d21978f36a8131"
+  }
+}

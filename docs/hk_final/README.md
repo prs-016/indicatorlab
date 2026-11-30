@@ -1,5 +1,12 @@
 # Jack's final-week implementation
 
+Start with [STATUS.md](STATUS.md) for completed work and remaining acceptance,
+[PUBLICATION.md](PUBLICATION.md) for exact push/PR instructions, and
+[the strategy report](../../results/final/hk/REPORT.md) for the results.
+
+Run `python -m src.hk_final.verify` to check public hashes and USD accounting
+without executing a strategy.
+
 The November 29 request authorizes K4-K7. The user then requested five advanced
 strategies without momentum instead of identifying the team's selected strategy.
 The new study is explicitly exploratory; it does not retroactively satisfy a
@@ -75,3 +82,11 @@ India calendar/interface acceptance and B5 upstream report scaffold; these
 modules prepare compatible interfaces without editing his branch. PR review,
 remote CI, team messages and AWS acceptance are separate facts. Nothing here
 deploys a service or places a broker order. Only maintainers merge main.
+
+## Shared interfaces located on November 29
+
+The available 16 team branches were searched read-only; see branch_interface_search.json. The existing B4 proposal in docs/upstream/B4_output_schema.md uses index-v1 plus per-universe native IC envelopes. The adapter accepts that format as well as the final guide envelope, reports truncated top-lists, and leaves absent portfolio Sharpes null. Use --existing-report JAMAL_B5.json to fill only HK fields of his scaffold.
+
+The actual India SessionCalendar in src/live/india.py is supported through --india-calendar REVIEWED_HISTORY.json in the three-market command. It retains explicit special sessions and unknown-date errors. The currently published reviewed map starts November 24, 2026 and ends December 31, 2026; it cannot cover the research period ending October 31. Historical NSE sessions/FX publication semantics still need the owner review. Existing real samples use a disclosed observed-bar regular-hours approximation and are provisional; unknown weekend sessions are excluded. No India implementation was edited.
+
+The calendar supplement excludes three empty, closed-session HSI vendor placeholders from TRAIN lookbacks and proves every TEST target unchanged. Original results and preregistration remain available. New TEST portfolios were not rerun.

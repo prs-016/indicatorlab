@@ -1,0 +1,81 @@
+{
+  "strategy": "overnight_gap_reversion",
+  "what_it_does": "Buy stocks with unusually negative recent overnight gaps after removing market exposure, expecting partial reversal rather than continuation.",
+  "ic_mean": 0.01618276719607188,
+  "ic_ir": 0.1188718146569248,
+  "ic_weeks": 251,
+  "sharpe": -0.2772491897689848,
+  "return": -0.39285662478922434,
+  "max_drawdown": -0.5146014875872418,
+  "turnover": 396.4387214658509,
+  "n_periods": 1185,
+  "sharpe_usd": -0.28219762450900066,
+  "train_sharpe": 0.0009894162124156288,
+  "random_baseline_percentile": 78.5,
+  "deflated_sharpe": {
+    "observed_sharpe": -0.017465057317211607,
+    "expected_maximum_sharpe": 0.045993033137050804,
+    "deflated_sharpe_ratio": 0.014558632468184278,
+    "n_trials": 391,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015445199278242248,
+    "skew": 0.050438692865548695,
+    "kurtosis": 9.328762959905381,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "dsr_calibration": "approximate; historical trial dispersion incomplete",
+  "benchmark_sharpe": 0.12286857642485259,
+  "decision": "DROP",
+  "fees_hkd": 3142772.3298339467,
+  "orders": 4509,
+  "why": "did not beat HSI risk-adjusted return; below the 90th random-control percentile; did not clear the exploratory search correction; drawdown exceeded 30 percent",
+  "original_deflated_sharpe": {
+    "observed_sharpe": -0.017465057317211548,
+    "expected_maximum_sharpe": 0.046223823730862666,
+    "deflated_sharpe_ratio": 0.014268263246771294,
+    "n_trials": 369,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015616194943771807,
+    "skew": 0.05043869286554853,
+    "kurtosis": 9.328762959905381,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "corrected_train_sharpe": -9.54873773167574e-05,
+  "interpretation": "The small positive rank correlation did not become profitable net portfolio returns. Repeated reallocation, costs and negative information continuing after gaps are plausible explanations; these are hypotheses, not proven causal attribution.",
+  "turnover_annualized": 84.30595595729487,
+  "native_confirmation": {
+    "strategy": "overnight_gap_reversion",
+    "confirmed_at": "2026-11-30T05:19:17.759416+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": -0.2765989105762451,
+      "return": -0.39218401361133426,
+      "max_drawdown": -0.5150027366281187,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": -0.28153722500634915,
+      "return": -0.3958418435616825,
+      "max_drawdown": -0.5147066442351051,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": -0.3958418435616829
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": -0.2772491897689848,
+    "sharpe_difference": 0.0006502791927397444,
+    "within_point_one": true,
+    "fills": 4519,
+    "research_orders": 4509,
+    "input_sha256": "e058c236973db3cc75a05939e62393e25e6c19af197b03b39138f396d70b4d66",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  }
+}

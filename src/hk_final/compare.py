@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib.util
 import json
 import math
@@ -42,6 +43,76 @@ def finite(value):
     return float(value)
 
 
+def load_b4(path: Path) -> dict:
+    """Accept the guide envelope or the team's documented B4 index v1.
+
+    Native IC envelopes have no tradable portfolio Sharpes. Those remain null
+    unless an actual B3/B4 extension supplies them. Truncated top-lists are
+    disclosed and referenced files must remain inside the run directory.
+    """
+    value = json.loads(path.read_text())
+    if isinstance(value.get("universes"), list):
+        return value
+    if value.get("schema_version") != 1 or not isinstance(value.get("universes"), dict):
+        raise ValueError("Expected the guide envelope or documented B4 index v1")
+    universes, horizons = [], set()
+    for universe, item in value["universes"].items():
+        if universe not in UNIVERSES:
+            raise ValueError("Unsupported B4 universe")
+        record = {
+            "universe": universe,
+            "market": UNIVERSES[universe],
+            "status": item["status"],
+            "error": item.get("error"),
+        }
+        if item["status"] != "ok":
+            universes.append(record)
+            continue
+        relative = item.get("path")
+        if not isinstance(relative, str) or Path(relative).is_absolute():
+            raise ValueError("B4 envelope path must be relative")
+        target = (path.parent / relative).resolve()
+        if not target.is_relative_to(path.parent.resolve()):
+            raise ValueError("B4 envelope must stay within its run directory")
+        envelope = json.loads(target.read_text())
+        if (
+            envelope.get("universe") != universe
+            or envelope.get("period") != value.get("period")
+            or envelope.get("zoo") != value.get("zoo")
+            or envelope.get("status") != "ok"
+        ):
+            raise ValueError(
+                "B4 envelope identity, period, zoo or status differs from index"
+            )
+        horizons.add((envelope.get("horizon"), envelope.get("forward_return_sampling")))
+        top = envelope.get("top", [])
+        record["factors"] = [
+            {
+                "name": row["id"],
+                "ic_mean": row.get("ic_mean"),
+                "ic_ir": row.get("ir"),
+                "ls_sharpe_local": row.get("ls_sharpe_local", row.get("ls_sharpe")),
+                "ls_sharpe_usd": row.get("ls_sharpe_usd"),
+                "net_daily_returns_usd": row.get("net_daily_returns_usd"),
+            }
+            for row in top
+        ]
+        record["coverage"] = {
+            "returned_factors": len(top),
+            "tested_factors": envelope.get("n_alphas_tested"),
+            "possibly_truncated": envelope.get("n_alphas_tested", len(top)) > len(top),
+        }
+        universes.append(record)
+    if len(horizons) > 1:
+        raise ValueError("Cross-market horizons and return sampling must match")
+    return {
+        "run_id": value.get("finished_utc") or path.parent.name,
+        "universes": universes,
+        "source_contract": "docs/upstream/B4_output_schema.md v1",
+        "period": value.get("period"),
+    }
+
+
 def build_report(
     b4: dict, *, agent: Path | None = None, trial_ledger: dict | None = None
 ) -> dict:
@@ -60,6 +131,7 @@ def build_report(
         states[market] = {
             "status": universe.get("status"),
             "error": universe.get("error"),
+            "coverage": universe.get("coverage"),
         }
         if universe.get("status") != "ok":
             continue
@@ -177,6 +249,40 @@ def markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def attach_hk(existing: dict, hk_report: dict) -> dict:
+    """Fill only HK columns of Jamal's B5 scaffold, preserving US/India content."""
+    output = copy.deepcopy(existing)
+    by_name = {row["name"]: row for row in output.get("factors", [])}
+    for incoming in hk_report["factors"]:
+        name = incoming["name"]
+        if name not in by_name:
+            row = {"name": name, "us": None, "in": None}
+            output.setdefault("factors", []).append(row)
+            by_name[name] = row
+        row = by_name[name]
+        row["hk"] = copy.deepcopy(incoming["hk"])
+        ratios = {}
+        for metric in METRICS:
+            numerator = finite((row["hk"] or {}).get(metric))
+            denominator = finite((row.get("us") or {}).get(metric))
+            ratios[metric] = (
+                numerator / denominator
+                if (
+                    numerator is not None
+                    and denominator is not None
+                    and abs(denominator) > 1e-12
+                )
+                else None
+            )
+        row.setdefault("decay_vs_us", {})["hk"] = ratios["ic_mean"]
+        row.setdefault("decay_metrics_vs_us", {})["hk"] = ratios
+        row.setdefault("deflated_sharpe", {})["hk"] = incoming["deflated_sharpe"]["hk"]
+    output.setdefault("markets", [])
+    if "hk" not in output["markets"]:
+        output["markets"].append("hk")
+    return output
+
+
 def main() -> None:
     """Convert an explicit B4 JSON into the guide's B5 JSON and Markdown table."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -184,11 +290,14 @@ def main() -> None:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--vibe-agent", type=Path)
     parser.add_argument("--trial-ledger", type=Path)
+    parser.add_argument("--existing-report", type=Path)
     args = parser.parse_args()
     ledger = json.loads(args.trial_ledger.read_text()) if args.trial_ledger else None
     report = build_report(
-        json.loads(args.input.read_text()), agent=args.vibe_agent, trial_ledger=ledger
+        load_b4(args.input), agent=args.vibe_agent, trial_ledger=ledger
     )
+    if args.existing_report:
+        report = attach_hk(json.loads(args.existing_report.read_text()), report)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.with_suffix(".json").write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n"

@@ -1,0 +1,175 @@
+{
+  "created_at": "2026-11-30T05:23:14.884091+00:00",
+  "correction": "Exclude three empty pre-2022 HSI vendor placeholder rows on evidenced closed sessions from rolling trading-session lookbacks",
+  "excluded_dates": [
+    "2016-08-02",
+    "2016-10-21",
+    "2017-08-23"
+  ],
+  "test_portfolios_rerun": false,
+  "test_target_verification": {
+    "pca_residual_reversion": {
+      "same_dates": true,
+      "max_weight_difference": 0.0
+    },
+    "shrinkage_minimum_variance": {
+      "same_dates": true,
+      "max_weight_difference": 0.0
+    },
+    "downside_risk_balance": {
+      "same_dates": true,
+      "max_weight_difference": 0.0
+    },
+    "liquidity_quality": {
+      "same_dates": true,
+      "max_weight_difference": 0.0
+    },
+    "overnight_gap_reversion": {
+      "same_dates": true,
+      "max_weight_difference": 0.0
+    }
+  },
+  "original_nominee": "downside_risk_balance",
+  "corrected_train_nominee": "downside_risk_balance",
+  "nominee_unchanged": true,
+  "train_only_results": [
+    {
+      "strategy": "pca_residual_reversion",
+      "sharpe": -0.020960934449235264,
+      "return": -0.12430270333289295,
+      "max_drawdown": -0.46997864907919873,
+      "turnover": 458.4188716451704,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "pca_residual_reversion__primary",
+      "sharpe": 0.199475583007765,
+      "return": 0.11392638721813864,
+      "max_drawdown": -0.4205245107329616,
+      "turnover": 455.76631343823783,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "pca_residual_reversion__equal_weight",
+      "sharpe": 0.04724144730243195,
+      "return": -0.06023034728758969,
+      "max_drawdown": -0.4670741218167149,
+      "turnover": 458.6160997371234,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "shrinkage_minimum_variance",
+      "sharpe": 0.15653737273246363,
+      "return": 0.06891939081011578,
+      "max_drawdown": -0.2877738201691924,
+      "turnover": 37.466726124493,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "shrinkage_minimum_variance__primary",
+      "sharpe": 0.5397838002102593,
+      "return": 0.5045229315226081,
+      "max_drawdown": -0.2864788924080959,
+      "turnover": 19.243454655896723,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "shrinkage_minimum_variance__equal_weight",
+      "sharpe": 0.7138475276309971,
+      "return": 0.942806134530153,
+      "max_drawdown": -0.26543574053214425,
+      "turnover": 16.691696843517768,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "downside_risk_balance",
+      "sharpe": 0.531581841725411,
+      "return": 0.3807376199575434,
+      "max_drawdown": -0.274214322565525,
+      "turnover": 23.272815315537102,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "downside_risk_balance__primary",
+      "sharpe": 0.5276533200046296,
+      "return": 0.37693789345450335,
+      "max_drawdown": -0.27382672741421277,
+      "turnover": 23.902749490883707,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "downside_risk_balance__equal_weight",
+      "sharpe": 0.5243499674614137,
+      "return": 0.38566280025993205,
+      "max_drawdown": -0.28167707700685696,
+      "turnover": 24.943091554944214,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "liquidity_quality",
+      "sharpe": 0.2603150221982964,
+      "return": 0.15249409216871657,
+      "max_drawdown": -0.26432042561944036,
+      "turnover": 79.1109601147598,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "liquidity_quality__primary",
+      "sharpe": 0.34899428953867706,
+      "return": 0.23493619952386235,
+      "max_drawdown": -0.257308392909092,
+      "turnover": 51.58970223876921,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "liquidity_quality__equal_weight",
+      "sharpe": 0.2801223343501712,
+      "return": 0.1712611820282739,
+      "max_drawdown": -0.262593817148832,
+      "turnover": 76.04411993279336,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "overnight_gap_reversion",
+      "sharpe": -9.54873773167574e-05,
+      "return": -0.09295284488400113,
+      "max_drawdown": -0.3380127380307071,
+      "turnover": 418.92042420388594,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "overnight_gap_reversion__primary",
+      "sharpe": -0.015080996239832306,
+      "return": -0.10024777307736277,
+      "max_drawdown": -0.33868059855885124,
+      "turnover": 418.5845922389794,
+      "n_periods": 1378
+    },
+    {
+      "strategy": "overnight_gap_reversion__equal_weight",
+      "sharpe": 0.02533062969833428,
+      "return": -0.07310384250661095,
+      "max_drawdown": -0.33957732106309146,
+      "turnover": 418.94474499482067,
+      "n_periods": 1378
+    }
+  ],
+  "corrected_train_per_observation_sharpes": [
+    -0.0013204147571479223,
+    0.012565780601622943,
+    0.0029759314556429555,
+    0.009860927598512115,
+    0.034003183264231636,
+    0.04496816743166488,
+    0.03348650844483654,
+    0.03323903483785316,
+    0.03303094318732658,
+    0.016398305030260647,
+    0.021984573788119445,
+    0.017646048413462942,
+    -6.015139374548987e-06,
+    -0.0009500134660404763,
+    0.001595679684153659
+  ],
+  "limits": "Original preregistration/results are retained. This is a disclosed data-quality supplement after the first study; no TEST rule, target or equity was reoptimized or re-evaluated."
+}

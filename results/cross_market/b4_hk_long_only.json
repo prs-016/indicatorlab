@@ -1,0 +1,66 @@
+{
+  "run_id": "hk-five-non-momentum-20261129",
+  "universes": [
+    {
+      "universe": "hsi",
+      "market": "hk",
+      "currency": "HKD",
+      "start": "2022-01-01",
+      "end": "2026-10-31",
+      "status": "ok",
+      "n_assets": 95,
+      "factors": [
+        {
+          "name": "pca_residual_reversion",
+          "ic_mean": 0.0026975271330359854,
+          "ic_ir": 0.01780868559145477,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null,
+          "long_only_sharpe_local": -0.3767083087584952,
+          "long_only_sharpe_usd": -0.38118005479849665,
+          "n_periods": 1185
+        },
+        {
+          "name": "shrinkage_minimum_variance",
+          "ic_mean": 0.06973362867355948,
+          "ic_ir": 0.2134029002646679,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null,
+          "long_only_sharpe_local": 0.7985746621734159,
+          "long_only_sharpe_usd": 0.7907045859220203,
+          "n_periods": 1185
+        },
+        {
+          "name": "downside_risk_balance",
+          "ic_mean": 0.042656360722785204,
+          "ic_ir": 0.1375835774243059,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null,
+          "long_only_sharpe_local": 0.9165347071221923,
+          "long_only_sharpe_usd": 0.9048724684407847,
+          "n_periods": 1185
+        },
+        {
+          "name": "liquidity_quality",
+          "ic_mean": 0.03439222626176771,
+          "ic_ir": 0.1410005032172978,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null,
+          "long_only_sharpe_local": 0.6900925220233544,
+          "long_only_sharpe_usd": 0.6806198026096199,
+          "n_periods": 1185
+        },
+        {
+          "name": "overnight_gap_reversion",
+          "ic_mean": 0.01618276719607188,
+          "ic_ir": 0.1188718146569248,
+          "ls_sharpe_local": null,
+          "ls_sharpe_usd": null,
+          "long_only_sharpe_local": -0.2772491897689848,
+          "long_only_sharpe_usd": -0.28219762450900066,
+          "n_periods": 1185
+        }
+      ]
+    }
+  ]
+}

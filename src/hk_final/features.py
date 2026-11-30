@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+import exchange_calendars as xcals
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
@@ -69,6 +70,13 @@ def load_panel(source: Path) -> Panel:
     benchmark = pd.read_parquet(benchmark_path)["close"].sort_index()
     benchmark.index = pd.to_datetime(benchmark.index).tz_localize(None)
     benchmark = benchmark.loc["2015-01-01":"2026-10-31"]
+    calendar = xcals.get_calendar("XHKG", start="2015-01-01", end="2027-01-01")
+    placeholders = benchmark[benchmark.isna()].index
+    if any(calendar.is_session(day) for day in placeholders):
+        raise ValueError("An unexplained missing HSI close needs source review")
+    # The original vendor archive retains three empty pre-reform closure rows.
+    # A trading-session lookback must exclude them, without editing raw inputs.
+    benchmark = benchmark.dropna()
     dates = benchmark.index
     columns = {
         key: {}
@@ -84,6 +92,9 @@ def load_panel(source: Path) -> Panel:
         "dividend": "Dividends",
     }
     manifest = {
+        "excluded_nontrading_benchmark_placeholders": [
+            str(day.date()) for day in placeholders
+        ],
         "stocks": {},
         "source": "existing frozen Yahoo retrieval; no point-in-time membership claim",
         "benchmark_sha256": digest(benchmark_path),

@@ -1,0 +1,81 @@
+{
+  "strategy": "shrinkage_minimum_variance",
+  "what_it_does": "Allocate to liquid stocks using a long-only, capped minimum-variance portfolio with Ledoit-Wolf covariance shrinkage; no past-return trend is rewarded.",
+  "ic_mean": 0.06973362867355948,
+  "ic_ir": 0.2134029002646679,
+  "ic_weeks": 251,
+  "sharpe": 0.7985746621734159,
+  "return": 0.8216677010338489,
+  "max_drawdown": -0.26506501214619094,
+  "turnover": 34.29795712392652,
+  "n_periods": 1185,
+  "sharpe_usd": 0.7907045859220203,
+  "train_sharpe": 0.16380804685883765,
+  "random_baseline_percentile": 100.0,
+  "deflated_sharpe": {
+    "observed_sharpe": 0.05030547522448279,
+    "expected_maximum_sharpe": 0.045993033137050804,
+    "deflated_sharpe_ratio": 0.5576144650828686,
+    "n_trials": 391,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015445199278242248,
+    "skew": -0.8079642810508298,
+    "kurtosis": 13.227499514497675,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "dsr_calibration": "approximate; historical trial dispersion incomplete",
+  "benchmark_sharpe": 0.12286857642485259,
+  "decision": "DROP",
+  "fees_hkd": 471479.5288443587,
+  "orders": 3094,
+  "why": "did not clear the exploratory search correction",
+  "original_deflated_sharpe": {
+    "observed_sharpe": 0.05030547522448277,
+    "expected_maximum_sharpe": 0.046223823730862666,
+    "deflated_sharpe_ratio": 0.5545509254694794,
+    "n_trials": 369,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015616194943771807,
+    "skew": -0.8079642810508286,
+    "kurtosis": 13.227499514497662,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "corrected_train_sharpe": 0.15653737273246363,
+  "interpretation": "Risk reduction performed well versus random stock selection. However, equal-weighting did better in training and the result did not clear the conservative search correction. A risk allocator is not automatically a return-prediction alpha.",
+  "turnover_annualized": 7.293742780784374,
+  "native_confirmation": {
+    "strategy": "shrinkage_minimum_variance",
+    "confirmed_at": "2026-11-30T05:17:01.328023+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": 0.7970561136245591,
+      "return": 0.820332354942646,
+      "max_drawdown": -0.2660264074816281,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": 0.7891917586340177,
+      "return": 0.8093776147637006,
+      "max_drawdown": -0.2712628416186418,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": 0.8093776147637011
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": 0.7985746621734159,
+    "sharpe_difference": -0.0015185485488568018,
+    "within_point_one": true,
+    "fills": 3050,
+    "research_orders": 3094,
+    "input_sha256": "26c3259a487c88592325fc456a0b1b483988dee6248756d6fd6c1b7b4292d4d3",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  }
+}

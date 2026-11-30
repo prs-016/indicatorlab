@@ -1,0 +1,81 @@
+{
+  "strategy": "downside_risk_balance",
+  "what_it_does": "Prefer stocks with smaller historical tail losses and balance their downside risk; the allocation uses downside deviation rather than a momentum forecast.",
+  "ic_mean": 0.042656360722785204,
+  "ic_ir": 0.1375835774243059,
+  "ic_weeks": 251,
+  "sharpe": 0.9165347071221923,
+  "return": 0.7106364616756096,
+  "max_drawdown": -0.24453858509957505,
+  "turnover": 21.23583899756392,
+  "n_periods": 1185,
+  "sharpe_usd": 0.9048724684407847,
+  "train_sharpe": 0.532897323212443,
+  "random_baseline_percentile": 100.0,
+  "deflated_sharpe": {
+    "observed_sharpe": 0.057736259595350864,
+    "expected_maximum_sharpe": 0.045993033137050804,
+    "deflated_sharpe_ratio": 0.6546481416463941,
+    "n_trials": 391,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015445199278242248,
+    "skew": -0.4420837549269949,
+    "kurtosis": 7.911028772590736,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "dsr_calibration": "approximate; historical trial dispersion incomplete",
+  "benchmark_sharpe": 0.12286857642485259,
+  "decision": "DROP",
+  "fees_hkd": 280574.02925098944,
+  "orders": 3164,
+  "why": "did not clear the exploratory search correction",
+  "original_deflated_sharpe": {
+    "observed_sharpe": 0.05773625959535088,
+    "expected_maximum_sharpe": 0.046223823730862666,
+    "deflated_sharpe_ratio": 0.6517614087138519,
+    "n_trials": 369,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015616194943771807,
+    "skew": -0.4420837549269846,
+    "kurtosis": 7.911028772590688,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "corrected_train_sharpe": 0.531581841725411,
+  "interpretation": "Defensive exposure gave the strongest risk-adjusted result and beat the random controls. The downside-versus-total-volatility ablation added little in training, and statistical evidence still fell below the frozen confidence gate.",
+  "turnover_annualized": 4.515975888089542,
+  "native_confirmation": {
+    "strategy": "downside_risk_balance",
+    "confirmed_at": "2026-11-30T05:17:47.039297+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": 0.9182851450568369,
+      "return": 0.7132906621523498,
+      "max_drawdown": -0.24449911604728003,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": 0.9066303002161757,
+      "return": 0.7029800977084828,
+      "max_drawdown": -0.25009800606177035,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": 0.7029800977084821
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": 0.9165347071221923,
+    "sharpe_difference": 0.0017504379346445775,
+    "within_point_one": true,
+    "fills": 3102,
+    "research_orders": 3164,
+    "input_sha256": "6fb64970d2ff8f7939db22f64c8d4c2e75140c0145c6e4b9c995c1ba49ca50ab",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  }
+}

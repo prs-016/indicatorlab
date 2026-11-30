@@ -1,0 +1,81 @@
+{
+  "strategy": "liquidity_quality",
+  "what_it_does": "Prefer low price-impact and high-low spread proxies with smaller tail risk; this is a liquidity-quality portfolio, not a return-trend rule.",
+  "ic_mean": 0.03439222626176771,
+  "ic_ir": 0.1410005032172978,
+  "ic_weeks": 251,
+  "sharpe": 0.6900925220233544,
+  "return": 0.5658414317240292,
+  "max_drawdown": -0.3013711856678559,
+  "turnover": 72.74045588324327,
+  "n_periods": 1185,
+  "sharpe_usd": 0.6806198026096199,
+  "train_sharpe": 0.2603988803002867,
+  "random_baseline_percentile": 100.0,
+  "deflated_sharpe": {
+    "observed_sharpe": 0.04347174273569426,
+    "expected_maximum_sharpe": 0.045993033137050804,
+    "deflated_sharpe_ratio": 0.46587522100024853,
+    "n_trials": 391,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015445199278242248,
+    "skew": -0.504546624806704,
+    "kurtosis": 9.953485624939391,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "dsr_calibration": "approximate; historical trial dispersion incomplete",
+  "benchmark_sharpe": 0.12286857642485259,
+  "decision": "DROP",
+  "fees_hkd": 883719.3367705646,
+  "orders": 2259,
+  "why": "did not clear the exploratory search correction; drawdown exceeded 30 percent",
+  "original_deflated_sharpe": {
+    "observed_sharpe": 0.04347174273569443,
+    "expected_maximum_sharpe": 0.046223823730862666,
+    "deflated_sharpe_ratio": 0.46276025874350096,
+    "n_trials": 369,
+    "n_observations": 1185,
+    "trial_sharpe_std": 0.015616194943771807,
+    "skew": -0.5045466248067069,
+    "kurtosis": 9.953485624939404,
+    "survives": false,
+    "confidence": 0.95
+  },
+  "corrected_train_sharpe": 0.2603150221982964,
+  "interpretation": "Liquid defensive stocks outperformed random selection, but losses were still too deep for the drawdown gate. Removing the spread proxy improved training Sharpe, so its extra signal was not clearly useful.",
+  "turnover_annualized": 15.468856440993505,
+  "native_confirmation": {
+    "strategy": "liquidity_quality",
+    "confirmed_at": "2026-11-30T05:18:32.185637+00:00",
+    "native_engine": "backtest.engines.global_equity.GlobalEquityEngine through DatedHKEngine and NativeSleeve",
+    "native_local": {
+      "sharpe": 0.6866648631472433,
+      "return": 0.562075262127161,
+      "max_drawdown": -0.3021331564754509,
+      "periods_per_year": 252,
+      "observations": 1185
+    },
+    "native_usd": {
+      "sharpe": 0.6771881836412784,
+      "return": 0.5526747103047989,
+      "max_drawdown": -0.3072284926339893,
+      "periods_per_year": 252,
+      "observations": 1185,
+      "base_currency": "USD",
+      "fx_hedging": "unhedged",
+      "contribution_to_return": {
+        "hk": 0.5526747103047986
+      },
+      "terminal_positions": "marked; no forced out-of-session liquidation"
+    },
+    "research_sharpe": 0.6900925220233544,
+    "sharpe_difference": -0.0034276588761110727,
+    "within_point_one": true,
+    "fills": 2219,
+    "research_orders": 2259,
+    "input_sha256": "6361929d2fa224e623bf1b53cdb1b5a072da029710649e36b3053b6abc578aa1",
+    "terminal_policy": "Both paths mark open positions, without synthetic terminal sales",
+    "difference_explanation": "Native basket reduction/open planning and per-delta lot sizing are retained; the research simulator sizes complete targets before rounding. Compare saved fills/turnover before treating the paths as identical."
+  }
+}
