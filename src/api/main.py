@@ -13,7 +13,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api import analyze, dashboard, reddit_routes, wikipedia
+from src.api import analyze, dashboard, india_historical, reddit_routes, wikipedia
 
 app = FastAPI(title="Indicator Lab API", version="0.3.0",
               description="Weekly attention, sentiment and spikes for the tracked stocks (weeks labelled by Monday).")
@@ -23,3 +23,4 @@ app.include_router(wikipedia.router)
 app.include_router(dashboard.router)
 app.include_router(reddit_routes.router)
 app.include_router(analyze.router)
+app.include_router(india_historical.router)
