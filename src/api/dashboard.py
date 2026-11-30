@@ -3,7 +3,8 @@
   GET /health                        status, and when each source's tables were last written
   GET /attention/{ticker}            weekly attention records (?source=reddit|wikipedia&market=&from=&to=)
   GET /sentiment/{ticker}            weekly sentiment: Reddit by subreddit group, Wikipedia edits
-  GET /spikes                        every stock that spiked in a week (?week=YYYY-MM-DD&market=)
+  GET /spikes                        every stock that spiked in a research week (?week=YYYY-MM-DD&market=)
+  GET /spikes/current                the same for a week since the research cutoff (display only)
   GET /prices/{ticker}               weekly close, return and abnormal return (?market=&from=&to=)
   GET /edits/{ticker}                one week's Wikipedia edit summaries (?week=YYYY-MM-DD&market=)
   GET /hot                           stocks above their 8-week baseline right now (?market=us|india|hk|all)
@@ -11,10 +12,11 @@
   GET /runs, GET /runs/{run_id}      backtest results, proxied from the Vibe-Trading server
 
 Tables (processed/ in the bucket, see src/api/storage.py): wiki_weekly / reddit_weekly.parquet and
-wiki_current / reddit_current.parquet in the attention record format, prices_weekly.parquet for moves,
-wiki_edit_summaries.parquet for edit summaries.
+wiki_current / reddit_current.parquet and wiki_weekly_recent / reddit_weekly_recent.parquet in the attention
+record format, prices_weekly.parquet for moves, wiki_edit_summaries.parquet for edit summaries.
 Research endpoints (/attention, /sentiment, /spikes, /prices, /edits) never return a week that ends on or after the
-holdout start; /hot and /live are display of the current week, which the holdout rule allows.
+holdout start; /hot, /spikes/current and /live are display of weeks since then, which the holdout rule allows.
+Only the display routes read the *_current and *_recent tables, so no research route can reach a holdout week.
 """
 from __future__ import annotations
 
@@ -184,6 +186,15 @@ def current(storage: Storage, source: str) -> pd.DataFrame:
     return spike_flags(storage.table(f"processed/{TABLE_PREFIX[source]}_current.parquet"))
 
 
+def recent(storage: Storage, source: str) -> pd.DataFrame:
+    """A source's weekly records since the research cutoff (display only): weeks that end on or after it."""
+    df = storage.table(f"processed/{TABLE_PREFIX[source]}_weekly_recent.parquet")
+    if df.empty:
+        return df
+    w = pd.to_datetime(df["week"])
+    return spike_flags(df[w + pd.Timedelta(days=6) >= _holdout()].assign(week=w))
+
+
 def _sources(source: str | None) -> list[str]:
     if source is None:
         return list(SOURCES)
@@ -261,12 +272,34 @@ def spikes(storage: StorageDep, week: date | None = None, market: str | None = N
         return []
     att = pd.concat(frames, ignore_index=True)
     w = _research_week(week) if week else att["week"].max()
+    return _spike_rows(att, w, market, research_weeks(storage.table("processed/prices_weekly.parquet")))
+
+
+@router.get("/spikes/current", response_model=list[Spike])
+def spikes_current(storage: StorageDep, week: date | None = None, market: str | None = None) -> list[dict]:
+    """Every stock and source that spiked in a week since the research cutoff (default: the latest such week).
+
+    Display only, from the *_weekly_recent tables. The repeat check also looks at the research weeks before
+    the cutoff. Price moves are empty: the price table holds research weeks only.
+    """
+    now = [f.assign(source=s) for s in SOURCES if not (f := recent(storage, s)).empty]
+    if not now:
+        return []
+    if week and pd.Timestamp(week) + pd.Timedelta(days=6) < _holdout():
+        raise HTTPException(422, f"week {week} is a research week (before {_holdout().date()}): use /spikes")
+    w = pd.Timestamp(week) if week else max(f["week"].max() for f in now)
+    before = [f.assign(source=s) for s in SOURCES if not (f := weekly(storage, s)).empty]
+    return _spike_rows(pd.concat(now + before, ignore_index=True), w, market, pd.DataFrame())
+
+
+def _spike_rows(att: pd.DataFrame, w: pd.Timestamp, market: str | None, prices: pd.DataFrame) -> list[dict]:
+    """Spike rows for week `w`, biggest first: repeats over the `api.repeat_weeks` before it, and the
+    abnormal returns of that week and the next from `prices` (empty when there are none)."""
     if market:
         att = att[att["market"] == market.lower()]
     now = att[(att["week"] == w) & att["spike"]]
     earlier = att[(att["week"] < w) & (att["week"] >= w - pd.Timedelta(weeks=_api()["repeat_weeks"])) & att["spike"]]
     repeat = set(zip(earlier["ticker"], earlier["source"]))
-    prices = research_weeks(storage.table("processed/prices_weekly.parquet"))
     p = (prices[prices["week"] == w].drop_duplicates(["ticker", "market"]).set_index(["ticker", "market"])
          if not prices.empty else pd.DataFrame())
     rows = []

@@ -1,0 +1,81 @@
+  <!-- ============================================================ ABOUT (#about) -->
+  <!-- Double-brace placeholders are filled from config.yaml by src/wiki_dashboard_stage.py (about_values) -->
+  <section class="view" id="view-about" data-view="about" hidden>
+    <header class="page-head">
+      <div>
+        <h1>About Indicator Lab</h1>
+        <p class="lede">Retail attention to stocks (Reddit posts, Wikipedia views and edits) next to price, for the US, India and Hong Kong.</p>
+      </div>
+    </header>
+
+    <div class="ab-grid">
+      <section class="panel">
+        <div class="panel-head"><div><h2>What this is</h2></div></div>
+        <p>Indicator Lab is a DS3 research project. Scheduled jobs collect Reddit posts from 33 investing and company
+          subreddits (from June 2016) and daily Wikipedia pageviews and edits for the S&amp;P 500, NIFTY 100 and
+          Hang Seng stocks. FinBERT scores the tone of posts and of the text added in each edit. Everything is
+          turned into one weekly table per source, with one definition of a spike, so the three markets can be compared.</p>
+        <p>The <b>search bar</b> works for any ticker in the three markets, tracked or not. Part 1 shows whether
+          attention is above its normal level and marks past spike weeks. Part 2 shows the posts and edits behind a
+          spike week, their FinBERT sentiment, and a short Gemini explanation that may only cite those posts and edits.</p>
+        <p class="muted">Nothing here is financial advice. The site shows what people said and read, not what to buy or sell.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Rules the numbers follow</h2></div></div>
+        <ul class="ab-list">
+          <li><b>Weeks</b> start Monday 00:00 UTC for every source and market.</li>
+          <li><b>Spike (search):</b> a week with at least {{ratio}}× the average of the previous {{baseline_weeks}}
+            full weeks. When that average is below {{min_reddit}} Reddit posts or {{min_views}} Wikipedia views a
+            week, the source shows "not enough chatter" instead.</li>
+          <li><b>Spike (research tables):</b> stricter: at least {{ratio}}× the median of the previous
+            {{baseline_weeks}} weeks, and a robust z-score of at least {{rz}} against earlier weeks only.</li>
+          <li><b>Research cutoff:</b> research data stops on {{last_research_day}}. Later weeks are live data for
+            display only, shaded "live, display only" on every chart, and never feed a research number.</li>
+          <li><b>Train and test:</b> {{train_start}} to {{train_end}} for building, {{test_start}} to {{test_end}}
+            for the one out-of-sample check.</li>
+          <li><b>Sentiment:</b> one FinBERT model (ProsusAI/finbert, pinned revision) for every text source.</li>
+          <li><b>Keys:</b> API keys stay on the server (AWS SSM). The page only talks to our own API.</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Data sources</h2></div></div>
+        <ul class="ab-list">
+          <li><a href="https://arctic-shift.photon-reddit.com" target="_blank" rel="noopener">Arctic Shift</a>: Reddit archive.</li>
+          <li><a href="https://wikimedia.org/api/rest_v1/" target="_blank" rel="noopener">Wikimedia</a>: pageviews, revisions and diffs.</li>
+          <li><a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>: tickers to companies for stocks we don't track.</li>
+          <li>Yahoo Finance (through yfinance): prices and index levels.</li>
+          <li><a href="https://huggingface.co/ProsusAI/finbert" target="_blank" rel="noopener">FinBERT</a> for sentiment;
+            Gemini Flash-Lite for spike-week explanations.</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Open-source contributions</h2>
+          <p>To <a href="https://github.com/HKUDS/Vibe-Trading" target="_blank" rel="noopener">HKUDS/Vibe-Trading</a>, the backtesting framework we use.</p></div></div>
+        <ul class="ab-list">
+          <li><a href="https://github.com/HKUDS/Vibe-Trading/pull/2352" target="_blank" rel="noopener">PR #2352</a>:
+            NIFTY 100 benchmark universe (Jamal, merged).</li>
+          <li><a href="https://github.com/HKUDS/Vibe-Trading/pull/2287" target="_blank" rel="noopener">PR #2287</a>:
+            Hang Seng universe, quote tools and Hong Kong market layer (Jack, open).</li>
+          <li><a href="https://github.com/HKUDS/Vibe-Trading/issues/2351" target="_blank" rel="noopener">Issue #2351</a>:
+            cross-market alpha benchmarking design, NIFTY 100 and Hang Seng (Jamal).</li>
+          <li class="muted">In progress: the FinBERT scorer and Reddit attention loader (Joshua), the Wikipedia
+            attention loader and attention factors (James), and the sentiment and attention design issue.</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Team</h2></div></div>
+        <ul class="ab-list">
+          <li><b>Joshua</b>: Reddit pipeline, FinBERT scorer, dashboard, shared AWS stack.</li>
+          <li><b>James</b>: Wikipedia pipeline, API, any-stock search and Gemini explanations.</li>
+          <li><b>Jamal</b>: India: NIFTY 100 symbols, the Wikipedia title ledger, India research, the India live feed.</li>
+          <li><b>Jack</b>: Hong Kong: Hang Seng symbols and titles, Hong Kong research, the Hong Kong live feed.</li>
+          <li class="muted">A DS3 Projects &amp; Consulting project (Data Science Student Society, UC San Diego).</li>
+        </ul>
+        <p class="muted"><a href="https://github.com/prs-016/indicatorlab" target="_blank" rel="noopener">Source code on GitHub</a></p>
+      </section>
+    </div>
+  </section>

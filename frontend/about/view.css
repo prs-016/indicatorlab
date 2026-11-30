@@ -1,0 +1,6 @@
+/* ---------------- About (#about) */
+.ab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--s4); margin-top: var(--s5); }
+.ab-grid .panel p { color: var(--ink-2); line-height: 1.55; }
+.ab-list { margin: var(--s4) 0 0; padding-left: 1.1em; color: var(--ink-2); line-height: 1.55; }
+.ab-list li + li { margin-top: var(--s2); }
+.ab-list li.muted { list-style: none; margin-left: -1.1em; color: var(--ink-3); }

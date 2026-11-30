@@ -475,7 +475,7 @@ async function pageRuns(el) {
   } catch (e) { $("runsBody").innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; }
 }
 function pageCross(el) {
-  el.innerHTML = `<section><h2>Cross-market comparison</h2><div class="placeholder">For each factor, IC and Sharpe side by side for US, India and HK.<br>Filled in once the cross-market runner (open-source part B) exists.</div></section>`;
+  el.innerHTML = `<section><h2>Cross-market comparison</h2><div class="placeholder">Not built yet: for each factor, IC and Sharpe side by side for US, India and HK.<br>It will read the cross-market comparison report (open-source B5, Jamal and Jack) once it exists.</div></section>`;
 }
 
 const PAGES = { hot: pageHot, stock: pageStock, spikes: pageSpikes, live: pageLive, runs: pageRuns, cross: pageCross };

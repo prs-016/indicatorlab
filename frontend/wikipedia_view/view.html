@@ -1,0 +1,52 @@
+  <!-- ============================================================ WIKIPEDIA (US): frontend/wikipedia_view -->
+  <section class="view" id="view-wiki" data-view="wiki" hidden>
+    <header class="page-head">
+      <div>
+        <h1 id="wikiTitle">Wikipedia (US)</h1>
+        <p class="lede" id="wikiLede">Views of each stock's Wikipedia article against its own normal week, and the tone of the text editors add to it. Search a stock to score its last month of edits.</p>
+      </div>
+    </header>
+    <div class="toolbar">
+      <form class="controls" id="wikiSearch" role="search" autocomplete="off">
+        <label class="field-label" for="wikiTicker">Stock</label>
+        <input id="wikiTicker" class="wiki-input" list="wikiTickers" placeholder="AAPL" spellcheck="false">
+        <datalist id="wikiTickers"></datalist>
+        <button type="submit" class="primary">Look up</button>
+      </form>
+      <span class="status" id="wikiMsg" aria-live="polite"></span>
+    </div>
+
+    <section class="panel" id="wikiHotPanel">
+      <div class="panel-head"><div><h2>Most viewed against normal</h2><p id="wikiHotSub">Yesterday's article views divided by the median day of the previous 8 weeks.</p></div></div>
+      <div class="tablewrap"><table id="wikiHot"></table></div>
+    </section>
+
+    <div id="wikiStock" hidden>
+      <section class="panel">
+        <div class="chart-block">
+          <div class="chart-head"><h2>Article views against the normal week</h2>
+            <div class="legend"><span><i class="sw sw-line"></i>Views ÷ 8-week median</span><span><i class="sw sw-ring"></i>Spike week</span></div></div>
+          <div class="seg quiet" id="wikiRange" role="group" aria-label="Time range">
+            <button type="button" data-n="52">1 year</button><button type="button" data-n="156">3 years</button><button type="button" data-n="0">All</button>
+          </div>
+          <div class="chartbox att"><canvas id="wikiViews" aria-label="Weekly article views against the normal week"></canvas></div>
+        </div>
+        <div class="chart-block">
+          <div class="chart-head"><h2>Tone of the text editors added</h2>
+            <div class="legend"><span><i class="sw sw-fill-up"></i>More positive</span><span><i class="sw sw-fill-down"></i>More negative</span></div></div>
+          <div class="chartbox tone"><canvas id="wikiTone" aria-label="Weekly FinBERT net tone of added sentences"></canvas></div>
+        </div>
+        <p class="footnote" id="wikiFoot">Research weeks only: the latest is the week before the Nov 1 2026 cutoff. Tone is FinBERT's positive minus negative probability, averaged over the sentences added that week (−1 to +1); weeks with no added prose are blank.</p>
+      </section>
+
+      <section class="panel wiki-edits" id="wikiEdits">
+        <div class="panel-head"><div><h2>Last 30 days of edits: sentiment</h2>
+          <p>The most recent 100 edits from the last 30 days, each diffed against the version before it. FinBERT scores the sentences it added; an edit's score is their mean. Reverted edits and the reverts themselves are left out. Live data, for display only: no strategy uses it.</p></div></div>
+        <p class="muted" id="wikiEditsMsg"></p>
+        <div class="two-col" id="wikiEditsLists" hidden>
+          <div><h3>Most positive</h3><div class="tablewrap"><table id="wikiPos"></table></div></div>
+          <div><h3>Most negative</h3><div class="tablewrap"><table id="wikiNeg"></table></div></div>
+        </div>
+      </section>
+    </div>
+  </section>

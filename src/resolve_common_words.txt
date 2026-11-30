@@ -1,0 +1,80 @@
+# Short company names that are everyday words: Reddit matching needs the ticker, $TICKER or a finance
+# word next to the name (final-week contract, ambiguous_name). SEED LIST, not yet the "top 5,000 English
+# words" the instructions ask for: that needs a sourced, licensed frequency list (to be chosen).
+# One lowercase word or phrase per line. Names of 3 letters or fewer are ambiguous anyway.
+# from the instructions
+apple
+meta
+target
+titan
+trent
+bank
+# Jamal's INDIA_AMBIGUOUS minimum list
+hero
+max
+eternal
+bharat
+indus
+# Jack's HK_AMBIGUOUS minimum list
+link
+galaxy
+sands
+# US company short names that are also everyday English words
+alphabet
+amazon
+oracle
+visa
+ball
+gap
+best buy
+progressive
+southern
+public storage
+equity
+discover
+fortune
+match
+block
+snap
+square
+shell
+caterpillar
+dominion
+united
+delta
+american
+intuitive
+booking
+pool
+church
+fox
+news
+paramount
+mosaic
+cardinal
+universal
+energy
+international
+first
+capital
+global
+pacific
+national
+citizens
+regions
+polo
+coach
+tapestry
+waters
+apollo
+carrier
+workday
+uber
+unity
+zoom
+snowflake
+lucid
+ford
+chipotle
+domino
+yum

@@ -125,9 +125,10 @@ Indian and Hong Kong stocks can be added as a config change. For the DS3 team an
 .
 ├── README.md
 ├── config.yaml        # markets, stocks, subreddits, Wikipedia titles, spike rule, holdout, splits
-├── config/            # title maps: us_sp500_wiki_titles.csv, hk_wiki_titles.csv (Jack), india_wiki_titles.csv (Jamal, pending)
+├── config/            # title maps: us_sp500_wiki_titles.csv, hk_wiki_titles.csv (Jack), india_wiki_titles.csv + india_wiki_mapping_ledger.json (Jamal)
 ├── requirements-api.txt  # slim deps for the two AWS images below (no torch)
-├── infra/             # AWS: shared/ + reddit/ + dashboard/ (Joshua); api/ + wikipedia/ Dockerfiles (James)
+├── requirements-analyze.txt  # search worker image: torch, FinBERT, yfinance, google-genai
+├── infra/             # AWS: shared/ + reddit/ + dashboard/ (Joshua); api/ + wikipedia/ + analyze/ Dockerfiles (James)
 ├── .env.example
 ├── requirements.txt
 ├── pytest.ini         # puts the repo root on sys.path for `pytest`
@@ -146,16 +147,29 @@ Indian and Hong Kong stocks can be added as a config change. For the DS3 team an
 │   ├── wiki_complex.py    # complex strategies S1-S7, full evaluation, Vibe-Trading export
 │   ├── wiki_export.py     # attention records (wiki_weekly / wiki_current / prices_weekly / wiki_edit_summaries parquet) for the API
 │   ├── wiki_daily.py      # daily AWS job (Lambda): views + revisions for US/India/HK, rewrites wiki_current
+│   ├── wiki_gold.py       # blind hand-label sample of edit sentences; grades FinBERT against it
+│   ├── wiki_recent_edits.py  # dashboard search: last 30 days / 100 edits of one stock, FinBERT on demand
+│   ├── wiki_dashboard_stage.py  # inserts frontend/wikipedia_view into a copy of Joshua's hosted page
+│   ├── wiki_on_demand.py  # any-stock search, Wikipedia part: 104-week views (+ top 5 redirects), spike-week edits
+│   ├── resolve.py         # any-stock search: ticker + market -> ResolvedStock (local lists, Wikidata, yfinance)
+│   ├── india_wikipedia_mapping.py  # Jamal's offline adapter: India current titles from the evidence ledger
+│   ├── markets/           # Jamal's india_symbols.py (NSE/BSE normalize_in, india_names) and shared errors.py
+│   ├── resolve_common_words.txt  # names too ordinary to search Reddit for alone (seed list, not the top 5,000)
+│   ├── analyze/           # any-stock search: cache.py (S3/local cache), metrics.py (Part 1 rule + summary),
+│   │                      # explain.py (Gemini, validated), job.py (jobs, Part 1/Part 2, worker Lambda handler)
 │   ├── sentiment/finbert_scorer.py  # Joshua's FinbertScorer, shared by Reddit and Wikipedia (+ ScoreCache)
 │   ├── trends_compare.py  # Google Trends alternatives (GDELT, trendspy) vs Wikipedia views
 │   └── api/               # FastAPI app: main.py, one router per source, dashboard.py (Week 3 routes),
 │                          # storage.py (reads data/ locally or s3://indicatorlab-data on AWS)
 ├── frontend/
 │   ├── reddit_dashboard/  # Joshua's Week 2 Reddit page
-│   └── dashboard/     # dashboard v1 (static HTML + Chart.js 4.4.1; API URL in config.js)
+│   ├── dashboard/     # dashboard v1 (static HTML + Chart.js 4.4.1; API URL in config.js)
+│   ├── wikipedia_view/  # Wikipedia (US) view for the team dashboard (view.html/.css/.js), staged by wiki_dashboard_stage
+│   ├── stock_lookup/    # any-stock search: header form (search.html) + stock view at #stock/{market}/{ticker}[/{week}]
+│   └── about/           # About page (#about): project, rules ({{placeholders}} filled from config.yaml), PRs, team
 ├── tests/             # pytest tests for src/ (no network: HTTP calls are mocked)
 │   └── fixtures/api/  # small parquet/JSON tables for the API tests (make_fixtures.py rebuilds them)
-├── docs/              # AGENTS.md, DesignDoc.md, codeReviewer.md, docs/wikipedia/ reports
+├── docs/              # AGENTS.md, DESIGN_DOC.md (team design doc), DesignDoc.md (DS3 guide), codeReviewer.md, docs/wikipedia/ reports
 ├── data/              # git-ignored; raw/ never edited by hand
 │   ├── raw/wikipedia/  # views_{research,recent}/, revisions_{research,recent}/<lang>/, prices/
 │   ├── processed/     # wiki_weekly / wiki_current / prices_weekly / wiki_edit_summaries.parquet (the bucket's processed/ layout)
@@ -210,14 +224,54 @@ cp .env.example .env   # then fill in your own local values — never commit .en
   (e.g. `s3://indicatorlab-data`, which needs `boto3` and AWS credentials); see `.env.example`.
   Joshua's Reddit routes are under `/reddit/` (`src/api/reddit_routes.py`) and read `INDICATORLAB_DATA_URI` instead.
 - Daily Wikipedia job (what the AWS Lambda runs at 06:00 UTC): `python -m src.wiki_daily [--day YYYY-MM-DD]`.
+  India titles: `config/india_wiki_titles.csv` plus `config/india_wiki_mapping_ledger.json` (copied from Jamal's
+  `feature/india-wikipedia-integration`; 88 of the NIFTY 100, keyed `RELIANCE.NS`). The ledger says which title is
+  current: the CSV's `valid_from` is blank for most rows, so never pick India titles by newest date.
+- India in the any-stock search: `src/resolve.py` uses Jamal's `src/markets/india_symbols.py` (PR #9, copied from
+  `feature/india-symbols-n1` with `config/india_wiki_coverage.csv` and `config/india_wiki_identity_review.json`).
+  India files are synced from `origin/main` (Jamal's merged PRs). 11 of the 12 companies without their own
+  English article use the parent or group article Prakhar approved (`india_proxies()`, from the ledger's
+  `parent_proxy`/`group_proxy` rows); the result carries `wiki_proxy` and the page labels the link. Research
+  calls `india_names()` with its exact-title default and never sees proxies. SOLARINDS has no approved article:
+  it tries Wikidata only when the listing's name is the company's own (Wikidata lists ABB Group on the NSE as
+  `ABB`); otherwise the title stays null. A yfinance outage raises
+  `SymbolLookupUnavailable`, and `POST /analyze` answers 503 `lookup_unavailable`.
   It writes `raw/wikipedia/date=.../` and `processed/wiki_current.parquet` under `INDICATORLAB_DATA` (data/
   when unset); about 4 minutes for ~150 stocks. Views are each article's own title, without redirects.
+- FinBERT accuracy on Wikipedia: `python -m src.wiki_gold sample` writes 200 blind test-split sentences to `data/processed/wikipedia/validation/wiki_gold_sample.csv` (never overwritten); fill `label` with p/n/u/s, then `python -m src.wiki_gold evaluate` writes `results/wikipedia/finbert_gold_eval.csv` and `finbert_gold_confusion.csv`.
 - AWS (us-east-2, by hand in the console): images `infra/api/Dockerfile` (API on Lambda + Function URL via
   the Lambda Web Adapter; App Runner takes no new customers) and `infra/wikipedia/Dockerfile`. Steps:
   `infra/README.md`. `/runs` reads the Vibe key from `VIBE_API_KEY`, else SSM `api.vibe_key_param`.
 - Dashboard v1: start the API with `CORS_ORIGINS=http://localhost:5173`, then
   `python -m http.server 5173 -d frontend/dashboard` and open http://localhost:5173.
   Details, `?api=` override and deploy steps: `frontend/dashboard/README.md`.
+- Team dashboard with the Wikipedia (US) view, staged (Joshua's page and his CloudFront site untouched):
+  copy his hosted site once, read-only, to `build/team_dashboard_snapshot/`, then
+  `python -m src.wiki_dashboard_stage` (writes `build/team_dashboard_staging/`),
+  `python -m src.wiki_recent_edits serve` (edit-sentiment search on port 8766) and
+  `python -m http.server 5173 -d build/team_dashboard_staging`; open http://localhost:5173/#wiki.
+  The view lives in `frontend/wikipedia_view/`. `python -m src.wiki_recent_edits AAPL` prints one search.
+  The same staging also inserts the any-stock search (`frontend/stock_lookup/`): a search form in every page's
+  header and the stock view at `#stock/{us|in|hk}/{ticker}[/{week}]` (Joshua's `#stock/{TICKER}` is unchanged).
+  Locally: `INDICATORLAB_CACHE=local CORS_ORIGINS=http://127.0.0.1:5173 uvicorn src.api.main:app --port 8000`,
+  `python -m src.wiki_dashboard_stage --api http://127.0.0.1:8000`, then open
+  http://127.0.0.1:5173/#stock/us/NVDA. The autocomplete list and spike rule come from our tables and config.yaml.
+  Staging also adds the About page (`frontend/about/`, nav link after Data status); an unfilled placeholder
+  fails the staging.
+  On AWS the API hands each search to the worker Lambda `indicatorlab-analyze` (`infra/analyze/`,
+  `requirements-analyze.txt`; set up in infra/README.md step 8b). On S3 the cache percent-encodes keys, because
+  Arrow can't parse a URI holding a Hindi or Chinese title.
+- Any-stock search (dashboard only, final week): `POST /analyze`, `GET /analyze/{job_id}`,
+  `GET /analyze/{ticker}/spike/{week}?market=` in `src/api/analyze.py`. Jobs run in a local thread pool, or in
+  the worker Lambda named by `ANALYZE_WORKER_FUNCTION` on AWS. Cache: `analyze/...` under `INDICATORLAB_DATA`
+  (`INDICATORLAB_CACHE=local` forces `data/`). Gemini needs `GEMINI_API_KEY` (`.env`) or SSM
+  `/indicatorlab/gemini_api_key`; without it the explanation reads "unavailable". Reddit is Joshua's
+  `src/reddit/on_demand.py` (copied from `origin/reddit-on-demand` with his `storage.py`, `arctic_client.py` and
+  tests; saved posts plus Arctic Shift keyword search, which is often rate limited and then listed as skipped).
+  It shares `src/analyze/cache.py`: entries carry `saved_at` (old `cached_at` entries still read) and ages are
+  a timedelta or seconds. The worker needs `INDICATORLAB_DATA_URI` for the stored weekly counts. One-off checks: `python -m src.resolve NVDA us`,
+  `python -m src.wiki_on_demand NVDA us [WEEK]`, `python -m src.analyze.metrics check AAPL MSFT` (live rule vs
+  stored spike flags).
 
 ## Testing
 

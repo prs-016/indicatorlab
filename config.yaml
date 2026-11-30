@@ -19,6 +19,24 @@ spike:
   rz_min_history: 26    # past abnormal values needed before rz is defined
   mad_scale: 1.4826     # makes MAD comparable to a standard deviation
   offset: 1             # abnormal = log((x + 1) / (baseline + 1)) so zero-post weeks stay finite
+  # Any-stock search (/analyze, src/analyze/metrics.py, final-week contracts): a source whose
+  # baseline is below these is "not_enough_chatter" and gets no spike flags.
+  min_weekly_mentions: 20   # Reddit posts a week
+  min_weekly_views: 2000    # Wikipedia pageviews a week
+
+# Any-stock search behind the dashboard (POST /analyze). Display only: weeks after the cutoff are
+# flagged research_grade: false and never feed a strategy number.
+analyze:
+  max_spike_weeks: 10       # Part 2 (spike breakdown) for at most this many spike weeks, newest first
+  top_posts: 100            # Reddit posts scored per spike week
+  history_weeks: 104        # full weeks in Part 1, plus the current partial week
+
+# Gemini explains a spike week from its posts and edits (src/analyze/explain.py). Key: GEMINI_API_KEY in
+# .env locally, SSM SecureString /indicatorlab/gemini_api_key on AWS; never sent to the browser.
+gemini:
+  # Stable Flash-Lite with a free tier (Gemini API models page, checked 2026-11-23). gemini-3.8-flash
+  # answered 503 "high demand" to every full request that day; Flash-Lite answered in ~3 s and passed checks.
+  model: gemini-3.5-flash-lite
 
 # Strategy tests (PDF "Strategies: the new standard").
 strategy:

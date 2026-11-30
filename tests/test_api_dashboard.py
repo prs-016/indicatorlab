@@ -183,3 +183,46 @@ def test_attention_record_accepts_an_unscored_reddit_week():
     row = {"ticker": "AAPL", "market": "us", "source": "reddit", "week": "2016-01-04", "value": 3.0,
            "baseline": None, "ratio": None, "spike": False, "n_scored": None}
     assert dashboard.AttentionRecord(**row).n_scored is None     # S3's reddit_weekly leaves it empty
+
+
+@pytest.fixture
+def client_with_recent(tmp_path, monkeypatch):
+    """The fixture tables plus display-only *_weekly_recent tables for the weeks from the cutoff on."""
+    import shutil
+    shutil.copytree(FIXTURES, tmp_path, dirs_exist_ok=True)
+    rec = {"ticker": ["AAPL", "MSFT", "AAPL", "OLD"], "market": "us",
+           "week": pd.to_datetime(["2025-09-29", "2025-10-06", "2025-10-06", "2025-09-15"]),
+           "value": 10.0, "baseline": 2.0, "ratio": [5.0, 3.0, 6.0, 9.0], "spike": [True, True, True, True],
+           "sentiment_pos": None, "sentiment_neg": None, "sentiment_neu": None, "n_scored": 0}
+    pd.DataFrame(rec).assign(source="wikipedia").to_parquet(tmp_path / "processed" / "wiki_weekly_recent.parquet")
+    reddit = pd.DataFrame(rec).assign(source="reddit").iloc[[2]]
+    reddit.to_parquet(tmp_path / "processed" / "reddit_weekly_recent.parquet")
+    monkeypatch.setattr(dashboard, "_holdout", lambda: FIXTURE_CUTOFF)
+    app = FastAPI()
+    app.include_router(dashboard.router)
+    app.dependency_overrides[dashboard.get_storage] = lambda: Storage(str(tmp_path))
+    return TestClient(app)
+
+
+def test_current_spikes_default_to_the_latest_week_since_the_cutoff(client_with_recent):
+    rows = client_with_recent.get("/spikes/current").json()
+    assert {(r["ticker"], r["source"]) for r in rows} == {("AAPL", "wikipedia"), ("MSFT", "wikipedia"), ("AAPL", "reddit")}
+    assert {r["week"] for r in rows} == {"2025-10-06"} and rows[0]["ratio"] == 6.0          # biggest first
+    by = {(r["ticker"], r["source"]): r for r in rows}
+    assert by[("AAPL", "wikipedia")]["repeat"]               # AAPL spiked Sep 29, a recent week
+    assert by[("MSFT", "wikipedia")]["repeat"]               # MSFT spiked Sep 15, a research week: repeats look back across
+    assert by[("AAPL", "wikipedia")]["abn_ret_week"] is None                                  # no prices after the cutoff
+    assert [r["ticker"] for r in client_with_recent.get("/spikes/current", params={"market": "india"}).json()] == []
+
+
+def test_current_spikes_never_serve_a_research_week_and_research_spikes_never_a_recent_one(client_with_recent):
+    r = client_with_recent.get("/spikes/current", params={"week": "2025-09-15"})
+    assert r.status_code == 422 and "research week" in r.json()["detail"]
+    assert client_with_recent.get("/spikes/current", params={"week": "2025-09-29"}).json()[0]["ticker"] == "AAPL"
+    assert all(r["ticker"] != "OLD" for r in client_with_recent.get("/spikes", params={"week": "2025-09-15"}).json())
+    assert client_with_recent.get("/spikes", params={"week": "2025-10-06"}).status_code == 422
+    assert client_with_recent.get("/spikes").json()[0]["week"] == "2025-09-22"           # still the last research week
+
+
+def test_current_spikes_without_recent_tables_is_empty(client):
+    assert client.get("/spikes/current").json() == []
