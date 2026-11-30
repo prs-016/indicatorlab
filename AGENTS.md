@@ -536,3 +536,21 @@ do not relabel them as calendar-week observations. Static pages do not poll and
 their local-only cost form is disabled. Preserve the shared `code_review.md`;
 HK review notes belong in the PR description as requested by the team. No AWS
 deployment or activation is authorized by this feature. See docs/hk_static_export.md.
+
+## India on-demand quotes
+
+`src/live/quote.py` exposes `get_quote(symbol, market="in")`. It reads the
+existing Ohio DynamoDB latest row for NIFTY 100 members and uses the staged
+Vibe Yahoo quote adapter for other resolved symbols. The reader makes no
+writes and starts no collection jobs. The default dated NSE coverage ends
+December 31, 2026. For later dates, supply reviewed sessions in the existing
+calendar format via `INDIA_QUOTE_CALENDAR`. Keep the quote reader's 15:30
+market-status boundary distinct from the collector's common trading window.
+
+Run `pytest tests/test_india_on_demand_quote.py -q` for offline coverage.
+Outside market hours the reader returns the last recorded regular-market
+observation with its original timestamp and the market-closed label. The
+latest-row table carries no official-close marker. A stored intraday row
+cannot establish an official closing price, and an empty table raises
+`QuoteUnavailable`. Deployment of the off-roster path requires the existing
+staged Vibe loader and applicable provider permissions.
