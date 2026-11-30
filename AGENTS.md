@@ -504,3 +504,9 @@ The workspace suite passed 353 tests; the indexed-only export independently
 passed 353 tests with the external Vibe checkout supplied. Bundle verification
 and staged whitespace checks pass; original scientific/history files are intact.
 This is staging approval only, not permission to commit, push, PR or merge.
+
+## B5 cross-market report
+
+Use `python -m src.cross_market_b5` to generate the dashboard JSON and comparison
+table from B4 outputs. See [B5 output schema](docs/upstream/B5_output_schema.md)
+for the exact contract and the full cross-market trial requirements for DSR.
