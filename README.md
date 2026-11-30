@@ -2,7 +2,7 @@
 
 # IndicatorLab
 
-**Find what drew attention to a stock. Inspect the evidence. Test whether the signal held up.**
+**Investigate what drew attention to a stock. Inspect the evidence. Test whether the signal held up.**
 
 [![UC San Diego DS3 · Research project](https://img.shields.io/badge/UC%20San%20Diego-DS3-00629B?style=flat-square)](https://github.com/prs-016/indicatorlab)
 [![Python 3.13 development environment](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](#quick-start)
@@ -25,12 +25,12 @@ The project tracks Reddit discussion and Wikipedia pageviews and edits alongside
 
 | Capability | What you can do | Implementation status |
 | --- | --- | --- |
-| **Reddit attention** | Review weekly mentions, source coverage and top posts. Find company references using aliases, tickers, cashtags and context. | Pipeline, local dashboard and API in `main`. Related on-demand work is on the [Reddit branch](https://github.com/prs-016/indicatorlab/tree/reddit-on-demand). |
-| **Wikipedia attention** | Compare weekly views and edits, then inspect supporting revisions and summaries. | India title registry in `main`. Collection, analysis and shared dashboard on the [Wikipedia branch](https://github.com/prs-016/indicatorlab/tree/wikipedia). |
-| **Financial sentiment** | Score positive, neutral and negative text with the shared FinBERT scorer. | Scorer in `main`; Wikipedia revision scoring on the Wikipedia branch. |
-| **Market data and identity** | Resolve India stock symbols and handle market-specific input, calendars and quote timestamps. | India resolver and collector code in `main`; HK tools on dedicated branches. Hosted quote freshness requires a separate check. |
-| **Research evaluation** | Compare frozen rules with a benchmark and matched randomized entries, and measure what changes when inputs are removed. | Published US, HK–US and provisional India studies. Comparable India input gaps remain documented. |
-| **Evidence-linked explanations** | Summarize a spike from selected posts and edits, with reasons linked to their source IDs. | Gemini workflow specified. A validated production response and end-to-end integration were not verified. |
+| **Reddit attention** | Review weekly mentions, source coverage and top posts. Find company references using aliases, tickers, cashtags and context. | **On `main`** · pipeline, local dashboard and API. **Separate branch** · on-demand work on the [Reddit branch](https://github.com/prs-016/indicatorlab/tree/reddit-on-demand). |
+| **Wikipedia attention** | Compare weekly views and edits, then inspect supporting revisions and summaries. | **On `main`** · India title registry. **Separate branch** · collection, analysis and shared dashboard on the [Wikipedia branch](https://github.com/prs-016/indicatorlab/tree/wikipedia). |
+| **Financial sentiment** | Score positive, neutral and negative text with the shared FinBERT scorer. | **On `main`** · shared scorer. **Separate branch** · Wikipedia revision scoring on the Wikipedia branch. |
+| **Market data and identity** | Resolve India stock symbols and handle market-specific input, calendars and quote timestamps. | **On `main`** · India resolver and collector code. **Separate branches** · Hong Kong tools. Hosted quote freshness requires a separate check. |
+| **Research evaluation** | Compare frozen rules with a benchmark and matched randomized entries, and measure what changes when inputs are removed. | **On `main`** · published US study and provisional India evidence. **Separate branch** · published HK–US study. Comparable India input gaps remain documented. |
+| **Evidence-linked explanations** | Summarize a spike from selected posts and edits, with reasons linked to their source IDs. | **Planned** · the Gemini workflow is specified. A validated production response and end-to-end integration were not verified. |
 
 ## Dashboard and demonstrations
 
@@ -89,7 +89,7 @@ The diagram covers the reviewed components across branches. Scheduled collection
 | **Wikipedia pageviews** | Weekly user views of mapped articles | How much readers sought information about the mapped entity |
 | **Wikipedia edits** | Weekly revisions and available changed text | When and how the article changed |
 
-The tracked-series spike rule compares each source with the median of its **previous eight weeks**. It combines an offset-smoothed ratio of at least **1.5×** with a robust deviation score of at least **2**, using earlier weeks to estimate typical variation. Missing or undefined comparisons do not generate a spike. These values describe the reviewed stored-series configuration. [Spike implementation](https://github.com/prs-016/indicatorlab/blob/0f5001c32f529e39c895190dbc8fe8493aca54f0/src/wiki_attention.py#L147-L170) · [Reddit pipeline](docs/reddit/README.md)
+The weekly Reddit attention pipeline on `main` and the tracked-series Wikipedia pipeline on the Wikipedia branch use the same configured spike rule. It compares each source with the median of its **previous eight weeks**. It combines an offset-smoothed ratio of at least **1.5×** with a robust deviation score of at least **2**, using earlier weeks to estimate typical variation. Missing or undefined comparisons do not generate a spike. [Reddit spike rule](src/reddit/spike_rule.py) · [Wikipedia spike rule](https://github.com/prs-016/indicatorlab/blob/0f5001c32f529e39c895190dbc8fe8493aca54f0/src/wiki_attention.py#L147-L170) · [Reddit pipeline](docs/reddit/README.md)
 
 **FinBERT.** The pinned finance-tuned model returns positive, neutral and negative probabilities. A net score subtracts negative probability from positive probability. The shared scorer supports both sources. In a 49-item human-labeled Reddit comparison, FinBERT achieved **61.2% accuracy** and **0.597 macro F1**, versus **38.8%** and **0.383** for VADER. The sample is small, and positive recall for FinBERT was **46.7%**. [Shared scorer](src/sentiment/finbert_scorer.py) · [Saved evaluation rows](https://github.com/prs-016/indicatorlab/blob/fc620100e59c9949e610f4c4bc56b84e75983439/results/reddit/tables/human120_scorer_comparison.csv)
 
@@ -108,6 +108,8 @@ The tracked-series spike rule compares each source with the median of its **prev
 ## Research and results
 
 The research freezes hypotheses, separates train from test chronologically, uses later-session execution, applies transaction costs, and compares net results with benchmarks and matched random timing. Rank information coefficient measures the relationship between score rank and subsequent return rank. Sharpe measures return per unit of volatility. Drop-one runs probe the importance of individual inputs.
+
+The US, Hong Kong, and India studies use different datasets or evaluation periods, so the results should not be compared directly across studies.
 
 | Study | Verified result | Interpretation |
 | --- | --- | --- |
