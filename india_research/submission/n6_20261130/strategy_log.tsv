@@ -1,0 +1,2 @@
+Owner	Strategy	Selection date	Market	Source commit	Rules SHA-256	Status	Notes
+Jamaal	WATM_v1_2	2026-11-30	IN	3a9a3d01fbfd94af2bc2624ce7a3f844a268858b	c44d9adf372c069a064fdcbec25ee5fce35640b99b390cd03ed58dab9f273c33	SELECTED AND FROZEN; NOT EVALUATED	Late owner-authorized selection; archived US training evidence only. Previously observed test results limit independent holdout claims. See evaluation_config.json.
