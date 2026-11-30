@@ -554,3 +554,9 @@ latest-row table carries no official-close marker. A stored intraday row
 cannot establish an official closing price, and an empty table raises
 `QuoteUnavailable`. Deployment of the off-roster path requires the existing
 staged Vibe loader and applicable provider permissions.
+
+## B5 cross-market report
+
+Use `python -m src.cross_market_b5` to generate the dashboard JSON and comparison
+table from B4 outputs. See [B5 output schema](docs/upstream/B5_output_schema.md)
+for the exact contract and the full cross-market trial requirements for DSR.
