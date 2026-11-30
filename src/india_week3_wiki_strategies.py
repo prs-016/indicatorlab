@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.india_n6 import active_n6
 from src.india_week3_evaluation import fill_cost
 from src.india_week3_portfolio import PortfolioBook, account_orders, validate_panel
 from src.india_week3_runner import ORDER_COLUMNS, TrialLedger, evaluate_recorded_run
@@ -44,6 +45,15 @@ FREEZE = (
     Path(__file__).resolve().parents[1]
     / "india_research/reports/week3_wiki_frozen_20261117_v1_2"
 )
+
+
+def _wiki_universe(market):
+    scope = active_n6.get()
+    if scope is None:
+        return UNIVERSES[market]
+    if market != "IN":
+        raise ValueError("N6 applies only to India")
+    return scope.symbols
 
 
 def _hash(data):
@@ -78,7 +88,10 @@ def prepare_wiki_snapshots(market, bars, benchmark_bars, wiki):
     Returns snapshots and full daily features; no prices or attention are fetched.
     Guide-lag timestamps remain labelled assumptions, not historical receipts.
     """
-    if market not in UNIVERSES or set(bars) != set(UNIVERSES[market]):
+    if market not in UNIVERSES:
+        raise ValueError("Exact frozen market basket required")
+    universe = _wiki_universe(market)
+    if set(bars) != set(universe):
         raise ValueError("Exact frozen market basket required")
     for frame in [*bars.values(), benchmark_bars]:
         if "published_at" not in frame:
@@ -90,7 +103,7 @@ def prepare_wiki_snapshots(market, bars, benchmark_bars, wiki):
             raise ValueError("Stock/benchmark session clocks disagree")
     daily = {t: wiki_price_features(b) for t, b in bars.items()}
     benchmark = wiki_price_features(benchmark_bars)
-    w = wiki[wiki.ticker.isin(UNIVERSES[market])].copy()
+    w = wiki[wiki.ticker.isin(universe)].copy()
     if w.duplicated(["ticker", "decision_at"]).any():
         raise ValueError("Duplicate company-week")
     w["decision_at"] = [_time(t) for t in w.decision_at]
@@ -99,7 +112,7 @@ def prepare_wiki_snapshots(market, bars, benchmark_bars, wiki):
         if at.weekday() != 1 or at != at.normalize():
             raise ValueError("Tuesday 00:00 UTC snapshots required")
         rows = []
-        for ticker in UNIVERSES[market]:
+        for ticker in universe:
             prior = daily[ticker].loc[daily[ticker].index < at]
             if prior.empty:
                 raise ValueError("No prior price history")
@@ -130,7 +143,7 @@ def prepare_wiki_snapshots(market, bars, benchmark_bars, wiki):
                         published_at=max(release, pub),
                     )
             rows.append(row)
-        frame = pd.DataFrame(rows, index=UNIVERSES[market])
+        frame = pd.DataFrame(rows, index=universe)
         previous = snapshots.get(at - pd.Timedelta(days=7))
         for key in ["wiki_ratio", "wiki_rz", "wiki_valid"]:
             frame["prior_" + key] = (
@@ -173,12 +186,14 @@ def wiki_plan(strategy, market, at, frame, benchmark, *, disabled=None):
     one named predictive component only. Returns WikiPlan; ATR sizing/stops,
     execution, costs and position limits remain fixed in every ablation.
     """
+    if active_n6.get() is not None and strategy != "WATM_v1_2":
+        raise ValueError("N6 applies only to the selected WATM strategy")
     if strategy not in VERSIONS or market not in UNIVERSES:
         raise ValueError("Unknown frozen strategy/market")
     if disabled is not None and disabled not in COMPONENTS[strategy]:
         raise ValueError("Unknown drop-one indicator")
     at = _time(at)
-    if set(frame.index) != set(UNIVERSES[market]):
+    if set(frame.index) != set(_wiki_universe(market)):
         raise ValueError("Exact snapshot basket required")
     for r in [*frame.to_dict("index").values(), benchmark]:
         if _time(r["close_at"]) >= at or _time(r["published_at"]) > at:
@@ -289,8 +304,11 @@ def build_wiki_orders(
     Returns the existing run/result format. Every attempted run is trial-audited;
     partial accounting, terminal positions and missing held prices fail closed.
     """
+    scope = active_n6.get()
+    if scope is not None and strategy != "WATM_v1_2":
+        raise ValueError("N6 applies only to the selected WATM strategy")
     validate_panel(close, volume, split)
-    if set(close) != set(UNIVERSES[market]):
+    if set(close) != set(_wiki_universe(market)):
         raise ValueError("Exact execution basket required")
     if strategy not in VERSIONS or (
         disabled is not None and disabled not in COMPONENTS[strategy]
@@ -319,6 +337,8 @@ def build_wiki_orders(
             for k, v in {"close": close, "volume": volume}.items()
         },
     }
+    if scope is not None:
+        settings["n6_config_sha256"] = scope.digest
     settings["data_sha256"]["daily_features"] = {
         t: _hash(f.to_csv().encode()) for t, f in daily_features.items()
     }

@@ -560,3 +560,11 @@ staged Vibe loader and applicable provider permissions.
 Use `python -m src.cross_market_b5` to generate the dashboard JSON and comparison
 table from B4 outputs. See [B5 output schema](docs/upstream/B5_output_schema.md)
 for the exact contract and the full cross-market trial requirements for DSR.
+
+## N6 WATM execution scope
+
+Use `src.india_n6.N6Runner` with the committed N6 evaluation configuration.
+Its scoped calls extend only the N6 roster and cutoff. Ordinary Week 3
+calls keep the original scope. See
+[the N6 Strategy Log](india_research/submission/n6_20261130/README.md) for
+the runner interface, reviewed input requirements, and pinned B3 dependency.

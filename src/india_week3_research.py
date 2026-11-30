@@ -31,9 +31,9 @@ def five_session_labels(
         raise ValueError("Scores/executions must align")
     if not close.index.is_unique or not close.index.is_monotonic_increasing:
         raise ValueError("Sorted unique close calendar required")
-    from src.india_week3_evaluation import SPLITS
+    from src.india_week3_evaluation import split_bounds
 
-    start, end = (pd.Timestamp(t, tz="UTC") for t in SPLITS[split])
+    start, end = split_bounds(split)
     for timestamp in close.index:
         if not start <= _time(timestamp).normalize() <= end:
             raise ValueError("IC price panel crosses fixed split")

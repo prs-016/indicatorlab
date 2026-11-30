@@ -6,7 +6,7 @@ from math import floor
 import numpy as np
 import pandas as pd
 
-from src.india_week3_evaluation import SPLITS, fill_cost, net_metrics
+from src.india_week3_evaluation import fill_cost, net_metrics, split_bounds
 from src.india_week3_strategies import _time
 
 
@@ -61,7 +61,7 @@ def validate_panel(close: pd.DataFrame, volume: pd.DataFrame, split: str) -> Non
         raise ValueError("Nonempty sorted unique panel required")
     if not close.index.equals(volume.index) or not close.columns.equals(volume.columns):
         raise ValueError("Close/volume alignment required")
-    start, end = (pd.Timestamp(t, tz="UTC") for t in SPLITS[split])
+    start, end = split_bounds(split)
     for timestamp in close.index:
         if not start <= _time(timestamp).normalize() <= end:
             raise ValueError("Panel crosses split boundary")

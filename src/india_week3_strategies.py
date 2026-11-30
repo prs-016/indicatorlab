@@ -10,6 +10,7 @@ from math import ceil
 import numpy as np
 import pandas as pd
 
+from src.india_n6 import active_n6
 from src.reddit.spike_rule import flag_spikes
 
 STRATEGIES = {"AGM_v2": 63, "SCB_v2": 42, "AER_v2": 20}
@@ -45,7 +46,8 @@ def _time(value) -> pd.Timestamp:
     if result.tzinfo is None or pd.isna(result):
         raise ValueError("Explicit timezone required")
     result = result.tz_convert("UTC")
-    if result >= CUTOFF:
+    scope = active_n6.get()
+    if result >= (CUTOFF if scope is None else scope.cutoff):
         raise ValueError("Holdout timestamp rejected")
     return result
 

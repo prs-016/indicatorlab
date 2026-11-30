@@ -1,0 +1,131 @@
+{
+  "strategy": "WATM_v1_2",
+  "selection_date": "2026-11-30",
+  "selection_timezone": "America/Los_Angeles",
+  "original_selection_deadline": "2026-11-22",
+  "selection_evidence": "archived US training only; no evaluated India training in the candidate packet",
+  "previous_test_results_observed": true,
+  "independent_holdout_claim": false,
+  "source_commit": "3a9a3d01fbfd94af2bc2624ce7a3f844a268858b",
+  "source_files": {
+    "rules": {
+      "path": "india_research/reports/week3_wiki_frozen_20261117_v1_2/rules.json",
+      "sha256": "c44d9adf372c069a064fdcbec25ee5fce35640b99b390cd03ed58dab9f273c33"
+    },
+    "implementation": {
+      "path": "src/india_week3_wiki_strategies.py",
+      "sha256": "4d6c9dacebc52ee1413d18818815ccaafb7fce7cae6a52d6e0d596d21934dcb7"
+    }
+  },
+  "entry_points": [
+    "prepare_wiki_snapshots",
+    "build_wiki_orders",
+    "run_wiki_ablations",
+    "evaluate_wiki_run"
+  ],
+  "frozen_strategy": {
+    "parent": "WATM_v1_1",
+    "indicators": [
+      "benchmark SMA200",
+      "stock SMA50",
+      "126/21 skip-month momentum",
+      "ATR20",
+      "market Wikipedia median robust z"
+    ],
+    "regime": "benchmark close>SMA200",
+    "entry": "positive momentum and close>SMA50; weekly descending momentum top2, then ticker",
+    "attention": "at least ceil(0.8*N) valid ratio/z names; median z>=2 halves portfolio; insufficient coverage cash",
+    "exit": "weekly loss of eligibility/top2 or regime; daily stop; split end"
+  },
+  "frozen_parameters": {
+    "decision": "Tuesday00:00UTC",
+    "attention_week": "Monday-SundayUTC",
+    "wiki_baseline": 8,
+    "offset": 1,
+    "rz_prior_valid_values": 26,
+    "mad_scale": 1.4826,
+    "wiki_publication_lag_days": 1,
+    "max_positions": 2,
+    "risk_per_position": 0.01,
+    "weight_cap": 0.5,
+    "stop_floor": 0.02,
+    "atr_stop_multiplier": 2,
+    "max_stop_distance": 0.1,
+    "entry_expiry_sessions": 2,
+    "minimum_sessions_before_entry": 5,
+    "IN_costs": "original isolated Vibe IndiaEquityEngine defaults, including slippage, pinned per run",
+    "WATM_gate_coverage": 0.8,
+    "WATM_attention_z": 2,
+    "WATM_risk_multiplier": 0.5
+  },
+  "frozen_execution": [
+    "Signal ATR and stop distance frozen at decision; entry stop uses cost-adjusted fill. Stops observed at completed closes execute strictly later, never intraday.",
+    "Both splits start cash and liquidate at final eligible close including costs. Five remaining sessions required for new entries, matching existing accounting convention.",
+    "Unfilled entries/resizes replaced at a later weekly snapshot; triggered exits cannot be cancelled. Same-close exits precede buys. No same-close re-entry of a stopping stock.",
+    "WATM has no maximum holding age; it remains weekly eligible or exits. WVB/WCR regime gates entry; their original explicit exit set is preserved.",
+    "WCR uses a new previous-week event and four strictly prior weekly decisions after exit. One decision cannot fill twice.",
+    "Whole-share India resizes below one permitted share are no-ops, recorded explicitly; original fee-inclusive ledger cash budget and rounding are retained.",
+    "Missing benchmark required indicators abort a prepared evaluation; missing stock entry inputs are ineligible; missing held closes fail; missing required exit inputs abort. No synthetic zero attention.",
+    "Before sending same-close orders to the original ledger, reserve actual original-engine sale fees/slippage. If desired buy budgets exceed available sale proceeds plus cash, fund buys proportionally within that budget. Preserve requested targets separately in events; record funded target weights in executable orders. This enforces the original subject-to-available-cash limit; no alpha threshold or ranking changes. Whole-share unfundable resize remains a recorded no-op."
+  ],
+  "holding_limit_sessions": null,
+  "long_only": true,
+  "leverage": 1,
+  "market": "IN",
+  "universe": {
+    "name": "nifty100",
+    "roster": {
+      "path": "config/india_wiki_coverage.csv",
+      "sha256": "3f42a80aceb571b2bae585096502190348ebd82c795dd6f3f7c42b1d08674de3"
+    },
+    "symbol_suffix": ".NS",
+    "count": 100
+  },
+  "benchmark": "^NSEI",
+  "splits": {
+    "warmup": [
+      "2015-07-01",
+      "2016-05-31"
+    ],
+    "train": [
+      "2016-06-01",
+      "2021-12-31"
+    ],
+    "test": [
+      "2022-01-01",
+      "2026-10-31"
+    ]
+  },
+  "valuation_currencies": [
+    "INR",
+    "USD"
+  ],
+  "fx": {
+    "series": "INR=X",
+    "units": "INR per USD",
+    "alignment": "use only prior available rates; forward-fill only"
+  },
+  "india_cost_engine": {
+    "implementation": "backtest.engines.india_equity.IndiaEquityEngine",
+    "vibe_commit": "00d38df84768ba3495e3d6f11ac62b1190d979bb",
+    "overrides": {},
+    "quantity_mode": "whole"
+  },
+  "initial_cash_inr": null,
+  "frozen_ablations": [
+    "benchmark_trend",
+    "momentum",
+    "sma50",
+    "wiki_attention"
+  ],
+  "frozen_evaluation": {
+    "minimum_training_entries": 30,
+    "IC": "Original Vibe rank IC; pre-gate continuous score, five-local-session returns from subsequent eligible execution; unfinished horizon censored",
+    "metrics": "net sample daily Sharpe sqrt252, zero risk-free, cash days included; benchmark price-return comparison, dividend mismatch disclosed",
+    "random": "200 timing nulls, seeds42-241, same ticker/trade count/weight/resize path/duration, no overlap, max2 positions, same market costs; predeclared weekly regime/coverage candidates; no selected partial distribution",
+    "null_max_attempts": 10000,
+    "DSR": "Existing DSR with all prior attempted trials, explicit independent-equivalent count and dependence assumption; never attest incomplete history as complete",
+    "decision": "At least30 train entries; test net Sharpe beats benchmark; beats >=180/200 null Sharpes in each split; report IC, all predictive deletions, DSR. Missing results NOT EVALUATED, not fabricated DROP."
+  },
+  "execution_status": "blocked_before_evaluation"
+}
