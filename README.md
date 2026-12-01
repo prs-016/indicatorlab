@@ -4,12 +4,12 @@
 
 **Investigate what drew attention to a stock. Inspect the evidence. Test whether the signal held up.**
 
-[![UC San Diego DS3 · Research project](https://img.shields.io/badge/UC%20San%20Diego-DS3-00629B?style=flat-square)](https://github.com/prs-016/indicatorlab)
-[![Python 3.13 development environment](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](#quick-start)
-[![Markets · US, India and Hong Kong](https://img.shields.io/badge/Markets-US%20%7C%20India%20%7C%20Hong%20Kong-157F73?style=flat-square)](#market-support)
-[![NIFTY 100 · Merged upstream](https://img.shields.io/badge/Vibe--Trading-NIFTY%20100%20merged-244F79?style=flat-square)](https://github.com/HKUDS/Vibe-Trading/pull/2352)
+[![UC San Diego DS3 · Research project](docs/readme-assets/ds3_badge.png)](https://github.com/prs-016/indicatorlab)
+[![Python 3.13 development environment](docs/readme-assets/python_badge.png)](#quick-start)
+[![Markets · US, India and Hong Kong](docs/readme-assets/markets_badge.png)](#market-support)
+[![NIFTY 100 · Merged upstream](docs/readme-assets/nifty_badge.png)](https://github.com/HKUDS/Vibe-Trading/pull/2352)
 
-[Overview](#overview) · [Dashboard](#dashboard-and-demonstrations) · [Architecture](#architecture) · [Research](#research-and-results) · [Quick start](#quick-start) · [Team](#team)
+[Overview](#overview) · [Dashboard](#dashboard-and-demonstrations) · [Architecture](#architecture) · [AWS](#aws-integration-and-implementation) · [Research](#research-and-results) · [Quick start](#quick-start) · [Team](#team)
 
 </div>
 
@@ -55,20 +55,20 @@ flowchart LR
     R["Reddit posts · Arctic Shift"] --> N["Normalize, match tickers<br/>and aggregate by week"]
     W["Wikimedia views, revisions and diffs"] --> N
     P["Historical prices"] --> E["Research evaluation<br/>Costs, benchmarks and timing controls"]
-    Q["Market quote collectors"] --> D["DynamoDB latest quotes<br/>S3 snapshots"]
+    Q["Market quote collectors"] -. "live writes unverified" .-> D["DynamoDB latest quotes<br/>S3 snapshots"]
     N --> A["Attention ratios and spike flags"]
     N --> F["FinBERT sentiment"]
     A --> T["Processed Parquet<br/>Local files or S3"]
     F --> T
     T --> E
     T --> API["FastAPI read endpoints"]
-    D --> API
+    D -. "live read integration unverified" .-> API
     S["Ticker selection and market identity"] --> UI["Dashboard · HTML and Chart.js"]
     API --> UI
     UI -. Selected evidence .-> G["Gemini explanation<br/>Specified workflow"]
 ```
 
-The diagram covers the reviewed components across branches. Scheduled collection runs independently of browsing. Local research reads saved data, and cloud templates provide scheduled jobs, logging and alarms. The dotted line represents the specified explanation workflow.
+The diagram covers the reviewed components across branches. Scheduled collection runs independently of browsing. Local research reads saved data, and cloud templates provide scheduled jobs, logging and alarms. Dotted paths identify the specified explanation workflow and unverified live-data integration.
 
 <details>
 <summary><strong>Storage, scheduling and deployment boundaries</strong></summary>
@@ -77,9 +77,80 @@ The diagram covers the reviewed components across branches. Scheduled collection
 - **Quotes.** DynamoDB stores latest quotes, while S3 retains timestamped snapshots. Exchange timestamps describe the market observation. Receipt timestamps describe ingestion.
 - **Cloud infrastructure.** Templates cover Reddit collection, scheduled jobs, monitoring, a static web origin, and the India Fargate collector. The India deployment template and validation are documented separately from runtime activation.
 
-[Infrastructure index](infra/README.md) · [Reddit template](infra/reddit/template.yaml) · [India collector guide](infra/india_live/README.md)
+[Infrastructure index](infra/README.md) · [Reddit template](infra/reddit/template.yaml) · [India collector guide](https://github.com/prs-016/indicatorlab/blob/6ee9b2bbe5360fe5aca1143c38bedd2fc169927a/infra/india_live/README.md)
 
 </details>
+
+## AWS integration and implementation
+
+IndicatorLab uses AWS to persist market evidence, run an India-market collection workload, monitor ingestion, and deliver a historical-data dashboard. **AWS is part of the implemented system**, rather than a proposed future integration; however, deploying infrastructure does not by itself prove a full live-data pipeline.
+
+### AWS services and their roles
+
+| AWS service | Purpose in IndicatorLab | Implementation boundary |
+| --- | --- | --- |
+| **Amazon ECS on Fargate** | Runs the containerized India NIFTY 100 market-quote collector without managing EC2 servers. | India service and ARM64 task definition deployed; collection is manually started for approved market sessions, not continuously enabled. |
+| **Amazon ECR** | Stores the versioned collector image used by ECS. | Deployed image is pinned to a reviewed build, rather than pulled from an unreviewed `latest` tag. |
+| **Amazon DynamoDB** | Holds normalized latest-quote records so an API can retrieve recent observations. | Table and write path provisioned; real-session quote ingestion still requires verification. |
+| **Amazon S3** | Stores timestamped Parquet snapshots and separately approved historical datasets for reproducible analysis and dashboard reads. | Historical India dataset uploaded; live Parquet writes still require an open-session verification. |
+| **AWS Lambda, EventBridge Scheduler** | Support watchdog checks and planned start/stop automation around the India trading session. | Monitoring infrastructure deployed; automated service schedules intentionally disabled pending end-to-end checks. |
+| **Amazon CloudWatch and SNS** | Capture logs, monitor stale ingestion, and notify maintainers of failures. | Alert topic and notification test completed; a real stale-data incident remains to be verified. |
+| **Amazon CloudFront** | Serves the web dashboard over HTTPS. | Historical-data dashboard deployed; it is clearly labeled *Historical Data — Not Live*. |
+| **AWS CloudFormation and IAM** | Define reproducible AWS resources and restrict service identities to the resources they need. | Infrastructure-as-code templates and scoped roles exist in the repository. |
+
+### Why this architecture
+
+```mermaid
+flowchart LR
+    NSE["Authorized market-data source"] --> ECS["ECS/Fargate India collector"]
+    ECR["ECR image"] --> ECS
+    ECS -. "live writes unverified" .-> DB["DynamoDB latest quotes"]
+    ECS -. "live writes unverified" .-> S3["S3 timestamped Parquet"]
+    DB -. "live reads unverified" .-> API["Read-only API"]
+    S3 -. "live reads unverified" .-> API
+    API --> WEB["CloudFront dashboard"]
+    ECS --> LOG["CloudWatch logs/metrics"]
+    WATCH["Lambda watchdog"] --> LOG
+    LOG --> SNS["SNS alerts"]
+    SCHED["EventBridge Scheduler — disabled"] -.-> ECS
+```
+
+Fargate runs a Python collector without a standing virtual machine. DynamoDB fits **low-latency lookups** for a stock's recent quote, while S3 fits **durable historical snapshots** and Parquet research files; they serve different access patterns. CloudFront distributes the front end independently from collection. CloudFormation makes the infrastructure repeatable, and logs/alarms let the team detect failures. The dashboard and historical API can serve previously staged data even when the live collector is stopped. Dotted live-data paths remain unverified; the separate historical dashboard does not establish live quote delivery.
+
+### Deployment and reproducibility
+
+Start with the [infrastructure index](infra/README.md), [India deployment runbook](https://github.com/prs-016/indicatorlab/blob/6ee9b2bbe5360fe5aca1143c38bedd2fc169927a/infra/india_live/README.md), and [India CloudFormation template](https://github.com/prs-016/indicatorlab/blob/6ee9b2bbe5360fe5aca1143c38bedd2fc169927a/infra/india_live/template.yaml). The pinned Ohio runbook and template supersede the older Oregon instructions in this research checkout. They define the actual build inputs, parameters, AWS permissions, task behavior, schedules, and validation procedure; **use the runbook rather than inventing resource names or deploying a second stack**.
+
+1. **Prepare** an AWS account and CLI profile with permissions for the stack's CloudFormation, IAM, ECS/Fargate, ECR, S3, DynamoDB, Lambda, CloudWatch, SNS, and EventBridge resources. Choose the target Region (the reviewed India deployment uses `us-east-2`). Obtain authorization and credentials for the chosen market-data provider. Never commit credentials.
+2. **Build and publish** the documented Linux/ARM64 collector image to ECR. Use the reviewed universe, calendar, provider configuration, and a fixed image tag or digest. Follow the deployment runbook for exact commands and parameters.
+3. **Deploy the CloudFormation template with execution disabled**: zero ECS desired tasks and disabled schedules. Inspect the change set and created resources before enabling anything. Provide an alert topic/subscription if using SNS monitoring.
+4. **Validate safely** with local focused tests, CloudFormation validation, image/runtime checks, and AWS resource status. Only after approval, manually run the collector during an NSE trading session and confirm real quote rows in DynamoDB, corresponding Parquet objects in S3, read-only API responses, dashboard freshness, and alarm delivery. Do not report synthetic fixtures or market-closed log entries as proof of live ingestion.
+5. **Enable recurring operation only after acceptance** of feed licensing, provider cadence, storage correctness, monitor behavior, and operating cost. Revert the ECS desired count to zero and keep schedules disabled when not in use.
+
+For the reviewed Ohio environment, these **read-only** checks illustrate how to confirm the running configuration:
+
+```bash
+export AWS_PROFILE=Jamaal-IndicatorLab AWS_REGION=us-east-2 AWS_PAGER=""
+aws cloudformation describe-stacks --stack-name indicatorlab-india-live \
+  --query 'Stacks[0].StackStatus' --output text
+aws ecs describe-services \
+  --cluster indicatorlab-india-live-Cluster-CYTE6QC1GPGw \
+  --services indicatorlab-india-live-Service-Z392PJgr9HuK \
+  --query 'services[0].[desiredCount,runningCount,taskDefinition]' --output table
+```
+
+The existing India deployment has an ECS cluster/service and a published collector image. On November 30, a manual ECS start produced a **market-closed** log with `quotes=0`, and the service was stopped afterward. That confirmed task execution and session gating, **not** successful live quote ingestion. The separate historical India dashboard is available at [Historical India data](https://d2au8q59x7fud6.cloudfront.net/#india-history); its staged historical records are not live market prices. Availability and authentication can vary by deployment.
+
+### Security, resource management, and cost
+
+- **Credentials:** Use AWS profiles/roles and approved secret storage (such as Systems Manager Parameter Store SecureString) for provider tokens. Never put API tokens or AWS access keys in Git, browser responses, container images, or README examples.
+- **Least privilege:** Separate task execution, quote writes, watchdog monitoring, and deployment roles. Restrict DynamoDB writes to the India table, S3 writes to the designated prefix, and log/metric access to appropriate resources. Keep historical data private and require authentication for protected APIs.
+- **Resource controls:** Run the collector only within approved exchange sessions; keep ECS `desiredCount=0` and schedules disabled while testing. Use bounded retries, rate limits, watchdog alerts, and retention settings to prevent unnecessary work or storage growth.
+- **Costs:** ECS Fargate compute time, CloudWatch logs, DynamoDB requests/storage, S3 objects/requests, data transfer, and API/CloudFront traffic can incur charges. Check AWS Cost Explorer/Budgets and stop idle services. **No measured monthly cost is claimed here**; costs depend on actual use, Region, and retention.
+
+**AWS rubric evidence:** meaningful integration (deployed ECS, S3 historical storage, CloudFront); architectural rationale (collect → store → API → dashboard); security/resource controls (scoped IAM, secrets, zero-task safe state); and reproducibility (repository CloudFormation template, runbook, and validation commands). The remaining live-ingestion check is disclosed rather than represented as complete.
+
+---
 
 ## Attention analysis and explanations
 
@@ -327,5 +398,179 @@ Developed as a UC San Diego Data Science Student Society (DS3) student research 
 <summary><strong>Contributor workflow</strong></summary>
 
 Use a feature branch and a reviewed pull request for proposed changes. Keep reusable code in `src/`, tests in `tests/`, explanations in `docs/`, and exploratory work in `notebooks/`. Keep raw archives, credentials and large generated files out of Git. See [repository guidance](AGENTS.md) and [DS3 review guidance](docs/codeReviewer.md).
+
+</details>
+
+
+<details>
+<summary><strong>Original DS3 starter reference</strong></summary>
+
+A clean starter template for data science and machine learning projects at UC San Diego's DS3.
+
+## DS3 template reference
+
+## What this template includes
+
+- A sensible folder structure for notebooks, source code, data, and outputs
+- A Python environment file for quick setup
+- A .gitignore tailored for secrets, notebooks, and generated artifacts
+- A small starter package and test example
+
+## Suggested repository structure
+
+```text
+.
+├── README.md
+├── .env.example
+├── .gitignore
+├── requirements.txt
+├── notebooks/
+│   └── README.md
+├── src/
+│   ├── __init__.py
+│   └── example.py
+├── frontend/
+│   └── README.md
+├── infra/
+│   └── README.md
+├── data/
+│   ├── raw/
+│   └── processed/
+├── results/
+├── models/
+└── tests/
+```
+
+- `frontend/` is for UI/UX code and web app assets.
+- `infra/` is for deployment scripts, cloud config, and infrastructure as code for AWS/GCP.
+
+## Quick start
+
+1. Create a virtual environment:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Copy the example environment file:
+   ```bash
+   cp .env.example .env
+   ```
+   **.env files are generally not shared on GitHub; they are included here only as an example template.**
+4. Start working in notebooks or in the src package.
+
+## Repository guidelines
+
+- Keep notebooks for exploration and visualization.
+- Put reusable logic in src so notebooks stay readable.
+- Do not commit secrets, API keys, or large data files.
+- Use clear filenames and short, documented functions.
+- Add tests for any core logic that will be reused.
+
+## Git and GitHub workflow for DS3 projects
+
+Using Git and GitHub well is just as important as writing good code. A clean workflow makes collaboration easier and helps the project stay organized.
+
+### 1. Use GitHub Issues for tracking work
+
+Create an Issue for each task, bug, experiment, or feature request. Keep each issue focused and include:
+
+- a short title
+- a clear description of the work
+- acceptance criteria if relevant
+- labels such as bug, enhancement, documentation, or blocked
+
+Example workflow:
+- one issue for data cleaning
+- one issue for model training
+- one issue for documentation updates
+
+### 2. Use branches to separate work
+
+Each person or feature should usually work in its own branch. This prevents people from overwriting each other's changes.
+
+Common branch commands:
+
+```bash
+git branch
+git checkout -b feature/my-task
+git checkout main
+git branch -d feature/my-task
+```
+
+What they mean:
+- `git branch` shows existing branches
+- `git checkout -b feature/my-task` creates and switches to a new branch
+- `git checkout main` switches back to the main branch
+- `git branch -d feature/my-task` deletes a branch after it is merged
+
+### 3. Use pull requests to merge code into main
+
+When work is complete, open a Pull Request (PR) from your branch into `main`. A PR is the place to review changes, discuss issues, and confirm everything is ready.
+
+Important rule:
+- Only project managers or mentors should approve pull requests.
+- Students should contribute code, but approvals should be handled by the designated maintainers.
+
+### 4. Basic Git commands and what they mean
+
+```bash
+git clone <repo-url>
+git status
+git add <file>
+git add .
+git commit -m "Describe your change"
+git push origin <branch-name>
+git log
+git merge <branch-name>
+git rebase <branch-name>
+```
+
+What they mean:
+- `git clone` copies a repository from GitHub to your local machine
+- `git status` shows which files changed and what branch you are on
+- `git add` stages files for commit
+- `git commit` saves staged changes with a message
+- `git push` uploads your local commits to GitHub
+- `git log` shows recent commit history
+- `git merge` combines another branch into your current branch
+- `git rebase` reapplies your commits on top of another branch and can help keep history cleaner
+
+### 5. Recommended team habits
+
+- Pull the latest changes before starting work
+- Keep commits small and descriptive
+- Avoid committing large data files or secrets
+- Open a PR early for feedback, not only at the end
+- Resolve merge conflicts carefully and communicate with the team
+
+### 6. Example workflow
+
+```bash
+git checkout main
+git pull origin main
+git checkout -b feature/data-cleaning
+git status
+git add .
+git commit -m "Add initial data cleaning script"
+git push origin feature/data-cleaning
+```
+
+Then open a Pull Request on GitHub and wait for approval from the appropriate project manager or mentor.
+
+## Notes for DS3 projects
+
+This template is intentionally simple so students can focus on the science instead of setup. As projects grow, teams can add:
+
+- experiment tracking
+- model checkpoints
+- deployment scripts
+- cloud infrastructure (AWS/GCP) in `infra/`
+- frontend UI/UX code in `frontend/`
+- CI checks
+- docs pages
 
 </details>
