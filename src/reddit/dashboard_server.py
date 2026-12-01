@@ -95,11 +95,16 @@ def weekly(ticker: str):
 
 
 # ------------------------------------------------------------------ attention views
-# The research tables (team spike rule: 8-week baseline, ratio and robust z) side by side with
+# The attention tables (team spike rule: 8-week baseline, ratio and robust z) side by side with
 # weekly prices. "inv" = investor subreddits (reddit_stock), "prod" = product subreddits.
+# The page shows the research weeks and the *_recent weeks after the holdout date together. This is
+# display only: research code (strategies, backtests, market_data.research_only) still reads only the
+# research files, so the holdout stays out of every result.
 ATTENTION = settings.PROCESSED / "attention_weekly_research.csv"
+ATTENTION_RECENT = settings.PROCESSED / "attention_weekly_recent.csv"
 PRICES = settings.PROCESSED / "weekly_prices.csv"
 TOP_POSTS = settings.PROCESSED / "reddit_top_posts.parquet"
+TOP_POSTS_RECENT = settings.PROCESSED / "reddit_top_posts_recent.parquet"
 CAUSE = settings.TABLES / "cause_vs_reaction.csv"
 SOURCES = {"reddit_stock": "inv", "reddit_product": "prod"}
 SOURCE_NAMES = {"inv": "investor", "prod": "product"}
@@ -110,11 +115,26 @@ def _records(df: pd.DataFrame) -> list[dict]:
     return json.loads(df.round(4).to_json(orient="records"))
 
 
+def _attention_long() -> pd.DataFrame:
+    """Research and recent attention rows in one table; a week in both keeps the recent row."""
+    frames = [pd.read_csv(p) for p in (ATTENTION, ATTENTION_RECENT) if p.exists()]
+    if not frames:
+        return pd.DataFrame()
+    a = pd.concat(frames, ignore_index=True)
+    return a.drop_duplicates(["ticker", "week", "source"], keep="last").reset_index(drop=True)
+
+
+def _attention_updated():
+    """Last-modified time of the newer attention file (research or recent)."""
+    times = [_mtime(p) for p in (ATTENTION, ATTENTION_RECENT) if p.exists()]
+    return max(times) if times else None
+
+
 def attention_wide(ticker: str | None = None) -> pd.DataFrame:
     """One row per ticker-week: inv_* and prod_* attention columns, then close/ret/abn_ret/ret_prev/ret_next1."""
-    if not ATTENTION.exists():
+    a = _attention_long()
+    if a.empty:
         return pd.DataFrame()
-    a = pd.read_csv(ATTENTION)
     if ticker:
         a = a[a["ticker"] == ticker]
     parts = [a[a["source"] == src].set_index(["ticker", "week"])[ATT_COLS].add_prefix(pre + "_")
@@ -158,14 +178,14 @@ def now(spark_weeks: int = 12):
     first = sorted(w["week"].unique())[max(0, len(w["week"].unique()) - spark_weeks)]
     recent = _spikes_long(w[w["week"] >= first])
     return {"week": week, "rows": rows, "recent_spikes": _records(recent), "rule": rule,
-            "names": settings.TICKERS, "updated": _mtime(ATTENTION)}
+            "names": settings.TICKERS, "updated": _attention_updated()}
 
 
 def spike_weeks():
     """Every spike week (either source) for every ticker, newest first."""
     w = attention_wide()
     return {"rows": _records(_spikes_long(w)) if len(w) else [], "rule": config.spike_rule(),
-            "names": settings.TICKERS, "updated": _mtime(ATTENTION)}
+            "names": settings.TICKERS, "updated": _attention_updated()}
 
 
 def stock(ticker: str, posts_per_source: int = 3):
@@ -175,11 +195,14 @@ def stock(ticker: str, posts_per_source: int = 3):
     """
     w = attention_wide(ticker)
     posts = {}
-    if TOP_POSTS.exists():
-        tp = pd.read_parquet(TOP_POSTS, columns=["ticker", "week", "rank", "post_id", "subreddit", "subreddit_type",
-                                                 "title", "score", "num_comments", "sentiment_label"],
-                             filters=[("ticker", "==", ticker)])
+    cols = ["ticker", "week", "rank", "post_id", "subreddit", "subreddit_type", "title", "score", "num_comments",
+            "sentiment_label"]
+    tps = [pd.read_parquet(p, columns=cols, filters=[("ticker", "==", ticker)])
+           for p in (TOP_POSTS, TOP_POSTS_RECENT) if p.exists()]
+    if tps:
+        tp = pd.concat(tps, ignore_index=True)
         tp["week"] = tp["week"].astype(str)
+        tp = tp.drop_duplicates(["week", "subreddit_type", "post_id"], keep="last")
         tp = tp.sort_values(["week", "subreddit_type", "rank"]).groupby(["week", "subreddit_type"]).head(posts_per_source)
         for wk, g in tp.groupby("week"):
             posts[wk] = [{"title": r.title, "sub": r.subreddit, "type": r.subreddit_type, "score": int(r.score),
@@ -189,7 +212,7 @@ def stock(ticker: str, posts_per_source: int = 3):
     return {"ticker": ticker, "name": settings.TICKERS.get(ticker, ticker), "weeks": _records(w) if len(w) else [],
             "posts": posts, "cause": _records(cause[(cause["ticker"] == ticker) | (cause["ticker"] == "ALL")]),
             "rule": config.spike_rule(),
-            "updated": _mtime(ATTENTION)}
+            "updated": _attention_updated()}
 
 
 def _ticker(q) -> str:

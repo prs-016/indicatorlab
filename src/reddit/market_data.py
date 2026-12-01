@@ -104,11 +104,17 @@ def research_only(df: pd.DataFrame, week_col: str = "week") -> pd.DataFrame:
     return out
 
 
+def write_weekly_prices(refresh: bool = False) -> pd.DataFrame:
+    """Write data/reddit/processed/weekly_prices.csv (all weeks; research code filters with research_only)."""
+    panel = weekly_panel(refresh=refresh)
+    out = panel.assign(week=panel["week"].dt.strftime("%Y-%m-%d"))
+    out.to_csv(settings.PROCESSED / "weekly_prices.csv", index=False)
+    log.info("weekly_prices.csv: %d rows, weeks %s..%s", len(out), out["week"].min(), out["week"].max())
+    return out
+
+
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser(description="Download prices and write data/reddit/processed/weekly_prices.csv")
     ap.add_argument("--refresh", action="store_true", help="download again instead of using the cache")
-    panel = weekly_panel(refresh=ap.parse_args().refresh)
-    out = panel.assign(week=panel["week"].dt.strftime("%Y-%m-%d"))
-    out.to_csv(settings.PROCESSED / "weekly_prices.csv", index=False)
-    log.info("weekly_prices.csv: %d rows, weeks %s..%s", len(out), out["week"].min(), out["week"].max())
+    write_weekly_prices(refresh=ap.parse_args().refresh)

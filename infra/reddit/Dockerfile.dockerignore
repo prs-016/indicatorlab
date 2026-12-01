@@ -3,5 +3,9 @@
 !src/
 !config.yaml
 !requirements-pipeline.txt
+# the publish mode builds the hosted dashboard: the page, HK name metadata and the tracked HK research summary
+!frontend/reddit_dashboard/
+!config/hk_final_symbol_metadata.json
+!results/hk_dashboard/saved_research.json
 **/__pycache__
 **/*.pyc
