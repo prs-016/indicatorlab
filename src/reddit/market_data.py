@@ -34,14 +34,33 @@ def prices_path(market: str):
     return settings.RAW_PRICES / f"daily_close_{market}.csv"
 
 
+def _download_closes(symbols: list[str]) -> pd.DataFrame:
+    """Yahoo adjusted closes for every symbol, or an error: a symbol that comes back empty is retried
+    once on its own, and if it is still empty nothing is written, so the old cache stays in use.
+    threads=False because yfinance's threaded download can fail one symbol with 'database is locked'
+    on its own timezone cache (NVDA, Dec 1 2026)."""
+    import yfinance as yf
+
+    def get(syms):
+        close = yf.download(syms, start=PRICE_START, auto_adjust=True, progress=False, threads=False)["Close"]
+        return close.to_frame(syms[0]) if isinstance(close, pd.Series) else close.reindex(columns=syms)
+
+    raw = get(symbols)
+    for sym in [s for s in symbols if raw[s].isna().all()]:
+        log.warning("%s: no prices, retrying alone", sym)
+        raw[sym] = get([sym])[sym]
+    missing = [s for s in symbols if raw[s].isna().all()]
+    if missing:
+        raise RuntimeError(f"no Yahoo prices for {missing}; keeping the previous price file")
+    return raw[symbols].dropna(how="all")
+
+
 def load_daily_close(market: str = settings.MARKET, refresh: bool = False) -> pd.DataFrame:
     """Daily adjusted closes (date index, one column per ticker plus the benchmark)."""
     path = prices_path(market)
     if refresh or not path.exists():
-        import yfinance as yf
         symbols = config.tickers(market) + [config.benchmark(market)]
-        raw = yf.download(symbols, start=PRICE_START, auto_adjust=True, progress=False)["Close"]
-        raw = raw[symbols].dropna(how="all")
+        raw = _download_closes(symbols)
         path.parent.mkdir(parents=True, exist_ok=True)
         raw.to_csv(path)
         path.with_suffix(".meta.json").write_text(json.dumps({
