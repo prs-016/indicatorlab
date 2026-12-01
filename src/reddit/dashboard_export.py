@@ -12,7 +12,6 @@ buttons that rerun the pipeline only work locally, so the hosted copy shows them
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shutil
 from datetime import UTC, datetime
@@ -57,8 +56,21 @@ REWRITES = [
 ]
 
 
-def static_page(html: str, as_of: str, *, hk_snapshot: bool = False) -> str:
-    """The dashboard page rewritten to read static JSON, with a snapshot note under <body>."""
+INDIA_META = '<meta name="india-historical-api" content="">'
+
+
+def static_page(html: str, as_of: str, *, hk_snapshot: bool = False, india_api_url: str | None = None) -> str:
+    """The dashboard page rewritten to read static JSON, with a snapshot note under <body>.
+
+    `india_api_url` fills the India history page's API meta (the indicatorlab-api Function URL, which
+    checks its own access token); left out, the India history page stays off as in the source page.
+    """
+    if india_api_url:
+        if not india_api_url.startswith("https://") or any(c in india_api_url for c in '"<> '):
+            raise ValueError(f"India API URL must be a plain https:// URL: {india_api_url!r}")
+        if INDIA_META not in html:
+            raise ValueError("dashboard page changed; the empty india-historical-api meta is missing")
+        html = html.replace(INDIA_META, f'<meta name="india-historical-api" content="{india_api_url.rstrip("/")}">', 1)
     for old, new in REWRITES:
         if old not in html:
             raise ValueError(f"dashboard page changed; update REWRITES (missing: {old[:60]!r})")
@@ -78,10 +90,10 @@ def static_page(html: str, as_of: str, *, hk_snapshot: bool = False) -> str:
 
 def _write(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, default=str))
+    path.write_text(ds.to_json(obj))
 
 
-def export(out: Path = OUT, *, hk_root_uri: str | None = None) -> list[Path]:
+def export(out: Path = OUT, *, hk_root_uri: str | None = None, india_api_url: str | None = None) -> list[Path]:
     """Write the static site to `out` (replacing it) and return the files written."""
     hk = None
     if hk_root_uri:
@@ -115,7 +127,8 @@ def export(out: Path = OUT, *, hk_root_uri: str | None = None) -> list[Path]:
         for name in ("hk-market.js", "hk-market.css"):
             shutil.copy2(settings.DASHBOARD / name, assets / name)
     as_of = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-    (out / "index.html").write_text(static_page((settings.DASHBOARD / "index.html").read_text(), as_of, hk_snapshot=hk is not None))
+    (out / "index.html").write_text(static_page((settings.DASHBOARD / "index.html").read_text(), as_of,
+                                                     hk_snapshot=hk is not None, india_api_url=india_api_url))
     files = sorted(p for p in out.rglob("*") if p.is_file())
     log.info("static dashboard: %d files in %s", len(files), out)
     return files
@@ -124,7 +137,9 @@ def export(out: Path = OUT, *, hk_root_uri: str | None = None) -> list[Path]:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hk-root-uri", default=os.getenv("INDICATORLAB_HK_EXPORT_URI"))
+    parser.add_argument("--india-api-url", default=os.getenv("INDICATORLAB_INDIA_API_URL"),
+                        help="indicatorlab-api Function URL for the India history page (default: off)")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
-    export(args.out, hk_root_uri=args.hk_root_uri)
+    export(args.out, hk_root_uri=args.hk_root_uri, india_api_url=args.india_api_url)
     print(f"wrote {args.out}")

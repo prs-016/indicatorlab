@@ -1,6 +1,7 @@
 # One linux/arm64 image for both Reddit jobs (build context = repo root; see infra/reddit/deploy.sh):
 #   hourly  AWS Lambda container      CMD src.reddit.pipeline.lambda_handler
 #   weekly  ECS Fargate task          entry point overridden to `python -m src.reddit.pipeline --mode weekly`
+#   publish ECS Fargate task (daily)  same task definition, command `--mode publish`
 FROM public.ecr.aws/lambda/python:3.12
 
 ENV PIP_NO_CACHE_DIR=1 \
@@ -23,5 +24,9 @@ ENV HF_HUB_OFFLINE=1 \
     HOME=/tmp
 
 COPY src/ ${LAMBDA_TASK_ROOT}/src/
+# For --mode publish (the hosted dashboard): the page and the HK files the static export reads.
+COPY frontend/reddit_dashboard/ ${LAMBDA_TASK_ROOT}/frontend/reddit_dashboard/
+COPY config/hk_final_symbol_metadata.json ${LAMBDA_TASK_ROOT}/config/
+COPY results/hk_dashboard/saved_research.json ${LAMBDA_TASK_ROOT}/results/hk_dashboard/
 
 CMD ["src.reddit.pipeline.lambda_handler"]

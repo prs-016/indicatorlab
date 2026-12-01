@@ -2,7 +2,8 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >-
   Indicator Lab Reddit pipeline: an hourly container Lambda (feeds "Hot right now") and a weekly Fargate
-  task (rebuilds the research tables), both on EventBridge Scheduler, with CloudWatch alarms to email.
+  task (rebuilds the research tables, then republishes the hosted dashboard; a daily run of the same task
+  republishes it too), all on EventBridge Scheduler, with CloudWatch alarms to email.
   Deploy with infra/reddit/deploy.sh, which builds and pushes the image and passes ImageUri.
 
 Parameters:
@@ -24,6 +25,26 @@ Parameters:
     Type: String
     Default: ENABLED
     AllowedValues: [ENABLED, DISABLED]
+  DashboardBucket:
+    Type: String
+    Default: ""
+    Description: Hosted dashboard bucket (indicatorlab-dashboard stack output BucketName). Empty turns publishing off.
+  DistributionId:
+    Type: String
+    Default: ""
+    Description: Hosted dashboard CloudFront distribution (indicatorlab-dashboard stack output DistributionId).
+  IndiaApiUrl:
+    Type: String
+    Default: ""
+    Description: indicatorlab-api Function URL for the India history page. Empty leaves that page off.
+  HkExportUri:
+    Type: String
+    Default: ""
+    Description: Set (e.g. s3://indicatorlab-data) only once the team approves publishing Hong Kong.
+
+Conditions:
+  PublishSite: !Not [!Equals [!Ref DashboardBucket, ""]]
+  InvalidateCdn: !And [!Condition PublishSite, !Not [!Equals [!Ref DistributionId, ""]]]
 
 Resources:
   # ------------------------------------------------------------------ hourly
@@ -100,6 +121,25 @@ Resources:
               - Effect: Allow
                 Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
                 Resource: !Sub arn:aws:s3:::${BucketName}/*
+        - !If
+          - PublishSite
+          - PolicyName: dashboard-site
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Effect: Allow
+                  Action: [s3:ListBucket]
+                  Resource: !Sub arn:aws:s3:::${DashboardBucket}
+                - Effect: Allow
+                  Action: [s3:PutObject, s3:DeleteObject]
+                  Resource: !Sub arn:aws:s3:::${DashboardBucket}/*
+                - !If
+                  - InvalidateCdn
+                  - Effect: Allow
+                    Action: cloudfront:CreateInvalidation
+                    Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+                  - !Ref AWS::NoValue
+          - !Ref AWS::NoValue
 
   WeeklyTask:
     Type: AWS::ECS::TaskDefinition
@@ -128,12 +168,61 @@ Resources:
               Value: !Ref BucketName
             - Name: REDDIT_LOG_DIR
               Value: /var/task/logs/reddit
+            - Name: DASHBOARD_BUCKET
+              Value: !Ref DashboardBucket
+            - Name: DASHBOARD_DISTRIBUTION_ID
+              Value: !Ref DistributionId
+            - Name: INDICATORLAB_INDIA_API_URL
+              Value: !Ref IndiaApiUrl
+            - Name: INDICATORLAB_HK_EXPORT_URI
+              Value: !Ref HkExportUri
           LogConfiguration:
             LogDriver: awslogs
             Options:
               awslogs-group: !Ref WeeklyLogGroup
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: weekly
+
+  PublishTask:
+    Type: AWS::ECS::TaskDefinition
+    Condition: PublishSite
+    Properties:
+      Family: indicatorlab-reddit-publish
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "1024"              # no corpus or FinBERT: small tables, a price download and an upload
+      Memory: "4096"
+      RuntimePlatform:
+        CpuArchitecture: ARM64
+        OperatingSystemFamily: LINUX
+      ExecutionRoleArn: !GetAtt WeeklyExecutionRole.Arn
+      TaskRoleArn: !GetAtt WeeklyTaskRole.Arn
+      ContainerDefinitions:
+        - Name: reddit-publish
+          Image: !Ref ImageUri
+          Essential: true
+          EntryPoint: [python, -m, src.reddit.pipeline]
+          Command: [--mode, publish]
+          WorkingDirectory: /var/task
+          Environment:
+            - Name: INDICATORLAB_BUCKET
+              Value: !Ref BucketName
+            - Name: REDDIT_LOG_DIR
+              Value: /var/task/logs/reddit
+            - Name: DASHBOARD_BUCKET
+              Value: !Ref DashboardBucket
+            - Name: DASHBOARD_DISTRIBUTION_ID
+              Value: !Ref DistributionId
+            - Name: INDICATORLAB_INDIA_API_URL
+              Value: !Ref IndiaApiUrl
+            - Name: INDICATORLAB_HK_EXPORT_URI
+              Value: !Ref HkExportUri
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref WeeklyLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: publish
 
   # ------------------------------------------------------------------ schedules
   SchedulerRole:
@@ -156,7 +245,7 @@ Resources:
                 Resource: !GetAtt HourlyFunction.Arn
               - Effect: Allow
                 Action: ecs:RunTask
-                Resource: !Ref WeeklyTask
+                Resource: !If [PublishSite, [!Ref WeeklyTask, !Ref PublishTask], !Ref WeeklyTask]
               - Effect: Allow
                 Action: iam:PassRole
                 Resource: [!GetAtt WeeklyExecutionRole.Arn, !GetAtt WeeklyTaskRole.Arn]
@@ -187,6 +276,29 @@ Resources:
         RoleArn: !GetAtt SchedulerRole.Arn
         EcsParameters:
           TaskDefinitionArn: !Ref WeeklyTask
+          LaunchType: FARGATE
+          PlatformVersion: LATEST
+          NetworkConfiguration:
+            AwsvpcConfiguration:
+              Subnets: !Ref SubnetIds
+              SecurityGroups: [!Ref SecurityGroupId]
+              AssignPublicIp: ENABLED
+
+  DailyPublishSchedule:
+    Type: AWS::Scheduler::Schedule
+    Condition: PublishSite
+    Properties:
+      Name: indicatorlab-reddit-publish-daily
+      Description: Rebuild and upload the hosted dashboard (Hong Kong and India change daily; Reddit weekly).
+      ScheduleExpression: cron(0 23 * * ? *)        # 23:00 UTC: after the daily Wikipedia run and HK close
+      ScheduleExpressionTimezone: UTC
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: !Ref SchedulesState
+      Target:
+        Arn: !GetAtt Cluster.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        EcsParameters:
+          TaskDefinitionArn: !Ref PublishTask
           LaunchType: FARGATE
           PlatformVersion: LATEST
           NetworkConfiguration:
@@ -261,6 +373,24 @@ Resources:
       Period: 86400
       EvaluationPeriods: 7
       DatapointsToAlarm: 7
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+
+  PublishMissedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: PublishSite
+    Properties:
+      AlarmName: indicatorlab-reddit-publish-missed
+      AlarmDescription: The hosted dashboard was not republished in the last 2 days.
+      Namespace: IndicatorLab/Reddit
+      MetricName: SitePublished
+      Dimensions: [{Name: Mode, Value: publish}]
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
       Threshold: 1
       ComparisonOperator: LessThanThreshold
       TreatMissingData: breaching

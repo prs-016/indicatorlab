@@ -11,7 +11,13 @@
           partial day from the reddit.weekly_retry_weeks weeks before it), then run the same steps
           as the local pipeline (build_posts, match_tickers, score_posts --scorer finbert, reddit_weekly),
           push back what changed and publish processed/reddit_weekly*.parquet and reddit_top_posts*.parquet.
+  publish (Fargate task, daily; also the last step of weekly) rebuild the hosted dashboard and upload it.
+          The frozen research weeks, charts, tables and strategy logs come from the laptop copy under
+          dashboard_inputs/ (the S3 corpus only reaches back to 2021); the weekly-updated recent weeks,
+          top posts and collection manifest come from the pipeline. Prices are downloaded fresh. Off
+          unless DASHBOARD_BUCKET is set; Hong Kong is added only when INDICATORLAB_HK_EXPORT_URI is set.
   seed    (once, from a laptop) upload the local corpus state so the first weekly run has history.
+  seed-dashboard (from a laptop) upload the dashboard_inputs/ the publish step reads.
 
 The root is INDICATORLAB_ROOT_URI (default s3://$INDICATORLAB_BUCKET); a local folder works the same
 way for testing. Each run prints a CloudWatch embedded-metric line (namespace IndicatorLab/Reddit) that
@@ -20,14 +26,18 @@ the alarms in infra/reddit/template.yaml watch.
     python -m src.reddit.pipeline --mode hourly
     python -m src.reddit.pipeline --mode weekly
     python -m src.reddit.pipeline --mode seed
+    python -m src.reddit.pipeline --mode publish
+    python -m src.reddit.pipeline --mode seed-dashboard
 """
 from __future__ import annotations
 
 import argparse
 import json
+import mimetypes
 import os
 import time
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -232,12 +242,17 @@ def _sync_state(root: str, down: bool, newer_than: float | None = None) -> int:
 
 
 def publish(root: str) -> list[str]:
-    """Copy the research and *_recent attention tables to processed/ at the root."""
+    """Copy the research and *_recent attention tables to processed/ at the root.
+
+    The recent attention CSV also goes to processed/reddit_dashboard/ for the daily site rebuild.
+    """
     out = []
     for stem in ATTENTION_OUT.values():
         for name in (f"{stem}.parquet", f"{stem}_recent.parquet"):
             if storage.copy_file(settings.PROCESSED / name, f"{root}/processed/{name}"):
                 out.append(name)
+    if storage.copy_file(settings.PROCESSED / RECENT_CSV, f"{root}/{SITE_RECENT}/{RECENT_CSV}"):
+        out.append(f"reddit_dashboard/{RECENT_CSV}")
     return out
 
 
@@ -276,6 +291,120 @@ def weekly(root: str | None = None, today: date | None = None, start: date | Non
     summary = {"mode": "weekly", "week": f"{monday}..{sunday}", "collected": f"{collect_from}..{sunday}",
                "state_files_pushed": pushed, "published": published}
     log.info("weekly: %s", summary)
+    try:                        # the data is already pushed; a site failure must not mark the run as failed
+        summary["site"] = publish_site(root, pipeline_local=True)
+    except Exception:
+        log.exception("weekly: dashboard publish failed (the daily publish run will try again)")
+        emit_metric("SitePublishFailed", 1, "weekly")
+    return summary
+
+
+# ----------------------------------------------------------------------------- hosted dashboard
+DASHBOARD_BUCKET_ENV, DISTRIBUTION_ENV = "DASHBOARD_BUCKET", "DASHBOARD_DISTRIBUTION_ID"
+HK_EXPORT_ENV, INDIA_API_ENV = "INDICATORLAB_HK_EXPORT_URI", "INDICATORLAB_INDIA_API_URL"
+INPUTS = "dashboard_inputs"                      # laptop-made inputs, uploaded with --mode seed-dashboard
+SITE_RECENT = "processed/reddit_dashboard"       # weekly-made inputs for the daily rebuild
+RECENT_CSV = "attention_weekly_recent.csv"
+LAPTOP_FILES = ["attention_weekly_research.csv", "reddit_top_posts.parquet", "weekly_prices.csv"]
+LAPTOP_MANIFEST = "manifest_laptop.csv"
+SITE_OUT = settings.ROOT / "build" / "reddit_dashboard"
+
+
+def _merge_manifests(older: Path, newer: Path) -> None:
+    """Append the laptop manifest before the pipeline's; the manifest is append-only, so later rows win."""
+    if not older.exists():
+        return
+    lines = older.read_text().splitlines(keepends=True)
+    if newer.exists():
+        lines += newer.read_text().splitlines(keepends=True)[1:]
+    newer.parent.mkdir(parents=True, exist_ok=True)
+    newer.write_text("".join(lines))
+
+
+def _pull_site_inputs(root: str, pipeline_local: bool) -> None:
+    """Put the dashboard's inputs where dashboard_server reads them."""
+    if not pipeline_local:      # the daily run has no corpus: fetch what the weekly run published
+        storage.copy_file(f"{root}/{SITE_RECENT}/{RECENT_CSV}", settings.PROCESSED / RECENT_CSV)
+        storage.copy_file(f"{root}/processed/reddit_top_posts_recent.parquet",
+                          settings.PROCESSED / "reddit_top_posts_recent.parquet")
+        storage.copy_file(f"{root}/raw/reddit/manifest.csv", settings.MANIFEST)
+    storage.copy_tree(f"{root}/{INPUTS}/results/reddit", settings.RESULTS)
+    for name in LAPTOP_FILES:
+        storage.copy_file(f"{root}/{INPUTS}/processed/{name}", settings.PROCESSED / name)
+    laptop_manifest = settings.PROCESSED / LAPTOP_MANIFEST
+    if storage.copy_file(f"{root}/{INPUTS}/{LAPTOP_MANIFEST}", laptop_manifest):
+        _merge_manifests(laptop_manifest, settings.MANIFEST)
+
+
+def upload_site(out: Path, bucket: str, s3=None) -> dict:
+    """Upload the built site with content types, then delete keys the new build no longer has."""
+    if s3 is None:
+        import boto3
+        s3 = boto3.client("s3")
+    keys = set()
+    for path in sorted(p for p in out.rglob("*") if p.is_file()):
+        key = path.relative_to(out).as_posix()
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/json", "application/javascript"):
+            ctype += "; charset=utf-8"
+        s3.upload_file(str(path), bucket, key, ExtraArgs={"ContentType": ctype})
+        keys.add(key)
+    stale = []
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket):
+        stale += [o["Key"] for o in page.get("Contents", []) if o["Key"] not in keys]
+    for i in range(0, len(stale), 1000):
+        s3.delete_objects(Bucket=bucket, Delete={"Objects": [{"Key": k} for k in stale[i:i + 1000]]})
+    return {"uploaded": len(keys), "deleted": len(stale)}
+
+
+def invalidate(distribution_id: str, cloudfront=None) -> str:
+    """Ask CloudFront to drop every cached path so viewers get the new build."""
+    if cloudfront is None:
+        import boto3
+        cloudfront = boto3.client("cloudfront")
+    resp = cloudfront.create_invalidation(DistributionId=distribution_id, InvalidationBatch={
+        "Paths": {"Quantity": 1, "Items": ["/*"]}, "CallerReference": f"publish-{time.time_ns()}"})
+    return resp["Invalidation"]["Id"]
+
+
+def publish_site(root: str | None = None, pipeline_local: bool = False, s3=None, cloudfront=None) -> dict:
+    """Rebuild the static dashboard from the pipeline's outputs plus the laptop inputs, upload it, refresh the CDN.
+
+    `pipeline_local` is True at the end of a weekly run, whose recent tables and manifest are already local.
+    """
+    from src.reddit import dashboard_export, market_data
+    bucket = os.environ.get(DASHBOARD_BUCKET_ENV, "").strip()
+    if not bucket:
+        log.info("publish: %s is not set; the hosted dashboard is not rebuilt", DASHBOARD_BUCKET_ENV)
+        return {"mode": "publish", "skipped": f"{DASHBOARD_BUCKET_ENV} not set"}
+    root = root or root_uri()
+    _pull_site_inputs(root, pipeline_local)
+    try:
+        market_data.write_weekly_prices(refresh=True)
+    except Exception:           # keep the laptop prices rather than lose the whole publish
+        log.exception("publish: price download failed; using the dashboard_inputs prices")
+    hk = os.environ.get(HK_EXPORT_ENV, "").strip() or None
+    india = os.environ.get(INDIA_API_ENV, "").strip() or None
+    dashboard_export.export(SITE_OUT, hk_root_uri=hk, india_api_url=india)
+    summary = {"mode": "publish", "bucket": bucket, "hong_kong": bool(hk), "india_history": bool(india),
+               **upload_site(SITE_OUT, bucket, s3)}
+    distribution = os.environ.get(DISTRIBUTION_ENV, "").strip()
+    if distribution:
+        summary["invalidation"] = invalidate(distribution, cloudfront)
+    emit_metric("SitePublished", 1, "publish")
+    log.info("publish: %s", summary)
+    return summary
+
+
+def seed_dashboard(root: str | None = None) -> dict:
+    """From a laptop: upload the frozen research weeks, charts, tables, strategy logs and manifest the site uses."""
+    root = root or root_uri()
+    n = storage.copy_tree(settings.RESULTS, f"{root}/{INPUTS}/results/reddit")
+    for name in LAPTOP_FILES:
+        n += storage.copy_file(settings.PROCESSED / name, f"{root}/{INPUTS}/processed/{name}")
+    n += storage.copy_file(settings.MANIFEST, f"{root}/{INPUTS}/{LAPTOP_MANIFEST}")
+    summary = {"mode": "seed-dashboard", "files": n}
+    log.info("seed-dashboard: %s", summary)
     return summary
 
 
@@ -287,7 +416,8 @@ def seed(root: str | None = None) -> dict:
     return summary
 
 
-MODES = {"hourly": hourly, "weekly": weekly, "seed": seed}
+MODES = {"hourly": hourly, "weekly": weekly, "seed": seed, "publish": publish_site,
+         "seed-dashboard": seed_dashboard}
 
 
 def lambda_handler(event, context):
