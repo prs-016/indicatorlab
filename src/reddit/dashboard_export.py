@@ -12,7 +12,6 @@ buttons that rerun the pipeline only work locally, so the hosted copy shows them
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shutil
 from datetime import UTC, datetime
@@ -91,7 +90,7 @@ def static_page(html: str, as_of: str, *, hk_snapshot: bool = False, india_api_u
 
 def _write(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, default=str))
+    path.write_text(ds.to_json(obj))
 
 
 def export(out: Path = OUT, *, hk_root_uri: str | None = None, india_api_url: str | None = None) -> list[Path]:

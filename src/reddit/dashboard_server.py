@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import mimetypes
 import subprocess
 import sys
@@ -107,6 +108,21 @@ TOP_POSTS = settings.PROCESSED / "reddit_top_posts.parquet"
 TOP_POSTS_RECENT = settings.PROCESSED / "reddit_top_posts_recent.parquet"
 CAUSE = settings.TABLES / "cause_vs_reaction.csv"
 SOURCES = {"reddit_stock": "inv", "reddit_product": "prod"}
+
+def _no_nan(obj):
+    """NaN and infinity as None, all the way down: browsers reject the bare NaN json.dumps writes."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _no_nan(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_no_nan(v) for v in obj]
+    return obj
+
+
+def to_json(obj) -> str:
+    """Browser-valid JSON: missing numbers become null."""
+    return json.dumps(_no_nan(obj), default=str, allow_nan=False)
 SOURCE_NAMES = {"inv": "investor", "prod": "product"}
 ATT_COLS = ["posts", "baseline", "ratio", "spike", "sentiment_mean", "n_scored"]
 
@@ -277,7 +293,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, obj, code=200):
-        self._send(code, json.dumps(obj, default=str).encode())
+        self._send(code, to_json(obj).encode())
 
     def do_GET(self):
         u = urlparse(self.path)

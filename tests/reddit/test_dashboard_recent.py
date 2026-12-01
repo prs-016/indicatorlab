@@ -65,3 +65,13 @@ def test_no_attention_files_gives_an_empty_table(tmp_path, monkeypatch):
     monkeypatch.setattr(ds, "ATTENTION_RECENT", tmp_path / "missing_recent.csv")
     assert ds.attention_wide().empty
     assert ds._attention_updated() is None
+
+
+def test_missing_numbers_are_written_as_null_so_browsers_can_parse_them(tables, monkeypatch, tmp_path):
+    import json
+
+    from src.reddit import dashboard_export as de
+    assert ds.to_json({"spark": [1.0, float("nan"), float("inf")], "n": 2}) == '{"spark": [1.0, null, null], "n": 2}'
+    de._write(tmp_path / "now.json", {"prod": [float("nan")]})
+    text = (tmp_path / "now.json").read_text()
+    assert "NaN" not in text and json.loads(text) == {"prod": [None]}
