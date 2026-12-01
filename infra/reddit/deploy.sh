@@ -39,11 +39,17 @@ INDIA_API="$(aws lambda get-function-url-config --region "$REGION" --function-na
   --query FunctionUrl --output text 2>/dev/null || true)"
 HK_URI="${INDICATORLAB_HK_EXPORT_URI:-}"
 echo "dashboard publish: bucket=${DASH_BUCKET:-off} distribution=${DIST:-none} india=${INDIA_API:+on} hk=${HK_URI:-off}"
+# sam rejects "Key=" with an empty value, so only set values are passed. A parameter left out keeps the
+# stack's current value (the template default on first deploy): to turn HK off again, pass HkExportUri
+# explicitly, e.g. by editing it in the CloudFormation console.
+OVERRIDES=("ImageUri=$IMAGE" "BucketName=$BUCKET" "AlertEmail=$EMAIL" "SubnetIds=$SUBNETS" "SecurityGroupId=$SG")
+[ -n "$DASH_BUCKET" ] && OVERRIDES+=("DashboardBucket=$DASH_BUCKET")
+[ -n "$DIST" ] && OVERRIDES+=("DistributionId=$DIST")
+[ -n "$INDIA_API" ] && OVERRIDES+=("IndiaApiUrl=$INDIA_API")
+[ -n "$HK_URI" ] && OVERRIDES+=("HkExportUri=$HK_URI")
 
 sam deploy --region "$REGION" --stack-name indicatorlab-reddit \
   --template-file "$ROOT/infra/reddit/template.yaml" --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
   --no-fail-on-empty-changeset --resolve-s3 --image-repository "$REGISTRY/$REPO_NAME" \
-  --parameter-overrides "ImageUri=$IMAGE" "BucketName=$BUCKET" "AlertEmail=$EMAIL" \
-  "SubnetIds=$SUBNETS" "SecurityGroupId=$SG" \
-  "DashboardBucket=$DASH_BUCKET" "DistributionId=$DIST" "IndiaApiUrl=$INDIA_API" "HkExportUri=$HK_URI"
+  --parameter-overrides "${OVERRIDES[@]}"
 echo "deployed $IMAGE"
