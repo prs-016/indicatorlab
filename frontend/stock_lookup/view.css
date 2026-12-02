@@ -8,9 +8,16 @@
 .lk-search input:hover { border-color: var(--ink-2); }
 .lk-search input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .lk-search button { padding: 6px var(--s3); }
-@media (max-width: 860px) {
+/* wide screens: the nav keeps its full width and the search takes what is left; narrower, the search gets its own row */
+@media (min-width: 1181px) { .topnav { flex-shrink: 0; } }
+@media (max-width: 1180px) {
   .topbar-inner { height: auto; flex-wrap: wrap; padding-top: var(--s2); padding-bottom: var(--s2); gap: var(--s2) var(--s4); }
   .lk-search { order: 3; flex: 1 1 100%; }
+}
+/* phones: the nav wraps onto rows instead of scrolling sideways with its later pages hidden off-screen */
+@media (max-width: 720px) {
+  .topnav { flex: 1 1 100%; flex-wrap: wrap; overflow: visible; margin-left: 0; }
+  .topnav a { padding: 6px 8px; }
 }
 
 .lk-head .lk-meta { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s2); color: var(--ink-2); font-size: 13px; }
@@ -72,3 +79,5 @@
 .lk-label.negative { color: var(--down); }
 .lk-label.neutral { color: var(--ink-2); }
 .lk-disclaimer { font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: var(--s3); }
+.lk-live { margin-top: var(--s2); font-variant-numeric: tabular-nums; }
+.lk-live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--up); vertical-align: middle; }

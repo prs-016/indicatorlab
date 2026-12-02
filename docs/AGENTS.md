@@ -150,6 +150,8 @@ Indian and Hong Kong stocks can be added as a config change. For the DS3 team an
 │   ├── wiki_gold.py       # blind hand-label sample of edit sentences; grades FinBERT against it
 │   ├── wiki_recent_edits.py  # dashboard search: last 30 days / 100 edits of one stock, FinBERT on demand
 │   ├── wiki_dashboard_stage.py  # inserts frontend/wikipedia_view into a copy of Joshua's hosted page
+│   ├── india_dashboard_snapshot.py  # api/in/*.json for the India pages (wiki_current, wiki_weekly_recent, Jamal's
+│   │                                #   strategy_log.csv shown as PROVISIONAL): python -m src.india_dashboard_snapshot <snapshot>
 │   ├── wiki_on_demand.py  # any-stock search, Wikipedia part: 104-week views (+ top 5 redirects), spike-week edits
 │   ├── resolve.py         # any-stock search: ticker + market -> ResolvedStock (local lists, Wikidata, yfinance)
 │   ├── india_wikipedia_mapping.py  # Jamal's offline adapter: India current titles from the evidence ledger
@@ -164,12 +166,20 @@ Indian and Hong Kong stocks can be added as a config change. For the DS3 team an
 ├── frontend/
 │   ├── reddit_dashboard/  # Joshua's Week 2 Reddit page
 │   ├── dashboard/     # dashboard v1 (static HTML + Chart.js 4.4.1; API URL in config.js)
-│   ├── wikipedia_view/  # Wikipedia (US) view for the team dashboard (view.html/.css/.js), staged by wiki_dashboard_stage
+│   ├── wikipedia_view/  # Wikipedia view (#wiki, #wiki/in, #wiki/hk), staged by wiki_dashboard_stage; also runs the Market bar on
+│   │                    #   every page: it switches the current page's market (?market=hk: Joshua's HK pages; ?market=in:
+│   │                    #   india_market/), keeps the last market across tabs, and leaves the mode for pages without one.
+│   │                    #   Staging turns HK / India on when the snapshot has api/hk/ (src/hk_dashboard/snapshot.SnapshotData)
+│   │                    #   / api/in/ (src/india_dashboard_snapshot.py); see wiki_dashboard_stage
+│   ├── india_market/    # India Home, This week, Spikes, Strategies, Data status at ?market=in (Stock: #stock/in/{T});
+│   │                    #   reads api/in/*.json + the API's /live/india
 │   ├── stock_lookup/    # any-stock search: header form (search.html) + stock view at #stock/{market}/{ticker}[/{week}]
-│   └── about/           # About page (#about): project, rules ({{placeholders}} filled from config.yaml), PRs, team
+│   ├── about/           # About page (#about): project, rules ({{placeholders}} filled from config.yaml), PRs, team
+│   └── strategy_upload/ # "Compare your own strategy" on the Strategies page: CSV of weekly net returns, scored in the browser with
+│                        #   backtest_strategies.metrics/verdict, never logged; hides the laptop-only Run/Rebuild buttons
 ├── tests/             # pytest tests for src/ (no network: HTTP calls are mocked)
 │   └── fixtures/api/  # small parquet/JSON tables for the API tests (make_fixtures.py rebuilds them)
-├── docs/              # AGENTS.md, DESIGN_DOC.md (team design doc), DesignDoc.md (DS3 guide), codeReviewer.md, docs/wikipedia/ reports
+├── docs/              # AGENTS.md, HANDOVER.md (what runs where, refreshing the site, open items), DESIGN_DOC.md (team design doc), DesignDoc.md (DS3 guide), codeReviewer.md, docs/wikipedia/ reports
 ├── data/              # git-ignored; raw/ never edited by hand
 │   ├── raw/wikipedia/  # views_{research,recent}/, revisions_{research,recent}/<lang>/, prices/
 │   ├── processed/     # wiki_weekly / wiki_current / prices_weekly / wiki_edit_summaries.parquet (the bucket's processed/ layout)
@@ -245,7 +255,7 @@ cp .env.example .env   # then fill in your own local values — never commit .en
 - Dashboard v1: start the API with `CORS_ORIGINS=http://localhost:5173`, then
   `python -m http.server 5173 -d frontend/dashboard` and open http://localhost:5173.
   Details, `?api=` override and deploy steps: `frontend/dashboard/README.md`.
-- Team dashboard with the Wikipedia (US) view, staged (Joshua's page and his CloudFront site untouched):
+- Team dashboard with the Wikipedia view (US research charts; India and HK hot lists that open the search), staged (Joshua's page and his CloudFront site untouched):
   copy his hosted site once, read-only, to `build/team_dashboard_snapshot/`, then
   `python -m src.wiki_dashboard_stage` (writes `build/team_dashboard_staging/`),
   `python -m src.wiki_recent_edits serve` (edit-sentiment search on port 8766) and
@@ -258,6 +268,8 @@ cp .env.example .env   # then fill in your own local values — never commit .en
   http://127.0.0.1:5173/#stock/us/NVDA. The autocomplete list and spike rule come from our tables and config.yaml.
   Staging also adds the About page (`frontend/about/`, nav link after Data status); an unfilled placeholder
   fails the staging.
+  Hosted: https://main.d163d11hbc5nnd.amplifyapp.com (Amplify manual deploy of the staged page; redeploy
+  steps in infra/README.md step 9; its origin is in the API's `CORS_ORIGINS`).
   On AWS the API hands each search to the worker Lambda `indicatorlab-analyze` (`infra/analyze/`,
   `requirements-analyze.txt`; set up in infra/README.md step 8b). On S3 the cache percent-encodes keys, because
   Arrow can't parse a URI holding a Hindi or Chinese title.

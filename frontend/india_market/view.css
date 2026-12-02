@@ -1,0 +1,39 @@
+/* India versions of the dashboard's pages (?market=in); the same layout as Joshua's Hong Kong pages */
+#in-dashboard { display: grid; gap: var(--s4); }
+#in-dashboard[hidden] { display: none; }
+body[data-market="in"] .view { display: none !important; }
+body[data-market="in"][data-view="home"] .context { display: block; }
+body[data-market="in"] #ctxWeek, body[data-market="in"] #ctxAsOf { display: none; }
+#in-dashboard .in-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+#in-dashboard .in-stat { padding: var(--s4); border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); }
+#in-dashboard .in-stat strong { display: block; font-size: 27px; font-variant-numeric: tabular-nums; }
+#in-dashboard .in-stat span, #in-dashboard .in-note, #in-dashboard .sub { color: var(--ink-3); font-size: 12px; line-height: 1.7; }
+#in-dashboard .sub { display: block; }
+#in-dashboard .in-banner { border-left: 3px solid var(--orange); padding: var(--s3) var(--s4); background: var(--tint); font-size: 13px; }
+#in-dashboard .in-scroll { overflow-x: auto; max-width: 100%; }
+#in-dashboard table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#in-dashboard td, #in-dashboard th { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+#in-dashboard th { color: var(--ink-3); font-size: 11px; font-weight: 500; }
+#in-dashboard th.num, #in-dashboard td.num { text-align: right; font-variant-numeric: tabular-nums; }
+#in-dashboard td a { color: var(--ink); }
+#in-dashboard td a:hover { color: var(--orange); }
+#in-dashboard .in-flag { color: var(--orange); }
+#in-dashboard .in-up { color: var(--up); }
+#in-dashboard .in-down { color: var(--down); }
+#in-dashboard .in-strats td:first-child { min-width: 240px; max-width: 420px; }
+#in-dashboard .in-strats td { white-space: normal; }
+#in-dashboard tr.in-bench td { color: var(--ink-2); font-style: italic; }
+#in-dashboard input { font: inherit; color: var(--ink); background: var(--ctrl-bg); border: 1px solid var(--ctrl-line); border-radius: var(--radius-sm); padding: 8px 10px; width: min(100%, 340px); }
+#in-dashboard input:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+#in-dashboard .in-chip { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 3px 7px; font-size: 11px; white-space: nowrap; }
+#in-dashboard .in-hero { padding: var(--s7) 0 var(--s5); max-width: 800px; }
+#in-dashboard .in-hero h1 { font-size: clamp(40px, 6vw, 72px); line-height: 1.1; letter-spacing: -.03em; }
+#in-dashboard .in-hero p { font-size: 17px; color: var(--ink-2); margin: var(--s4) 0 var(--s5); max-width: 650px; }
+#in-dashboard .in-hero .controls { gap: var(--s3); }
+#in-dashboard .in-method { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+#in-dashboard .in-method p { color: var(--ink-2); font-size: 13px; margin-top: var(--s2); }
+#in-dashboard .in-empty { padding: var(--s5); color: var(--ink-3); }
+@media (max-width: 860px) {
+  #in-dashboard .in-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #in-dashboard .in-method { grid-template-columns: 1fr; }
+}

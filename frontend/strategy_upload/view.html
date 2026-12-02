@@ -1,0 +1,17 @@
+    <!-- ============================================================ YOUR OWN STRATEGY: frontend/strategy_upload -->
+    <section class="panel" id="suPanel">
+      <div class="panel-head"><div><h2>Compare your own strategy</h2>
+        <p>Upload a CSV of weekly net returns and it is drawn on the chart above and scored with the same rule as the logged strategies. It stays in this browser tab: nothing is uploaded to a server or added to the strategy log.</p></div></div>
+      <div class="toolbar">
+        <div class="controls">
+          <label class="button" for="suFile">Choose CSV</label>
+          <input id="suFile" type="file" accept=".csv,text/csv" hidden>
+          <button type="button" id="suRemove" hidden>Remove</button>
+          <a href="#" id="suTemplate">Download an example CSV</a>
+        </div>
+        <span class="status" id="suMsg" aria-live="polite"></span>
+      </div>
+      <p class="footnote">Columns: <code>week</code> (YYYY-MM-DD, the signal week's Monday, as in the chart) and <code>return</code> (that week's net return as a decimal: 0.012 is 1.2%). Optional <code>invested</code> (1 or 0); without it, a week with a nonzero return counts as invested. Up to 2,000 weeks.</p>
+      <div class="tablewrap" id="suResultWrap" hidden><table id="suResult"></table></div>
+    </section>
+

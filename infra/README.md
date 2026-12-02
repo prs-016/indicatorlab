@@ -76,7 +76,7 @@ tier. ECS Express Mode, AWS's replacement, needs a load balancer and an always-o
 
 | Piece | Runs as | Image | Writes / reads |
 |---|---|---|---|
-| Daily Wikipedia job | Lambda `indicatorlab-wikipedia-daily`, 06:00 UTC | `infra/wikipedia/Dockerfile` | writes `raw/wikipedia/date=…/`, `processed/wiki_current.parquet` |
+| Daily Wikipedia job | Lambda `indicatorlab-wikipedia-daily`, 06:00 UTC | `infra/wikipedia/Dockerfile` | writes `raw/wikipedia/date=…/`, `processed/wiki_current.parquet`, `processed/wiki_weekly_recent.parquet` |
 | API | Lambda `indicatorlab-api` + Function URL | `infra/api/Dockerfile` (Lambda Web Adapter + uvicorn) | reads `processed/`, the live tables, SSM `vibe_api_key`; writes `analyze/` (search jobs) |
 | Search worker | Lambda `indicatorlab-analyze`, invoked by the API | `infra/analyze/Dockerfile` (FinBERT, yfinance, Gemini) | writes `analyze/`, reads SSM `gemini_api_key` |
 | Dashboard | Amplify Hosting, manual deploy (zip) | `frontend/dashboard/` | calls the API |
@@ -111,8 +111,10 @@ tier. ECS Express Mode, AWS's replacement, needs a load balancer and an always-o
    - `indicatorlab-wikipedia-role`:
      - `s3:ListBucket` on `arn:aws:s3:::indicatorlab-data`;
      - `s3:GetObject` on `arn:aws:s3:::indicatorlab-data/*` (pyarrow checks parent paths before writing);
-     - `s3:PutObject` only on `arn:aws:s3:::indicatorlab-data/raw/wikipedia/*` and
-       `…/processed/wiki_current.parquet`, so the job can't overwrite anyone else's tables;
+     - `s3:PutObject` only on `arn:aws:s3:::indicatorlab-data/raw/wikipedia/*`,
+       `…/processed/wiki_current.parquet` and `…/processed/wiki_weekly_recent.parquet`, so the job can't
+       overwrite anyone else's tables. The job writes `wiki_current` first, so a missing permission for
+       `wiki_weekly_recent` still updates "Hot right now" but fails the run: check for the `wrote {...}` log line;
      - `cloudwatch:PutMetricData` on `*`.
    - `indicatorlab-api-role`:
      - `s3:ListBucket` on the bucket and `s3:GetObject` on `arn:aws:s3:::indicatorlab-data/*`;
@@ -154,13 +156,17 @@ tier. ECS Express Mode, AWS's replacement, needs a load balancer and an always-o
      Configuration → Asynchronous invocation → retry attempts 0, so a failed job never calls Gemini twice.
    - Check: `curl -X POST $URL/analyze -H 'content-type: application/json' -d '{"ticker":"NVDA","market":"us"}'`,
      then `curl $URL/analyze/<job_id>` until `status` is `done`.
-9. **Dashboard.**
-   - Set `window.INDICATORLAB_API` in `frontend/dashboard/config.js` to the Function URL, with no trailing
-     slash.
-   - Zip the two files: `cd frontend/dashboard && zip ../dashboard.zip index.html config.js`.
-   - Amplify → Create new app → Deploy without Git → upload the zip.
-   - Add the `https://…amplifyapp.com` origin to the API's `CORS_ORIGINS` (comma-separated). Redeploy by
-     uploading a new zip.
+9. **Dashboard.** Live at https://main.d163d11hbc5nnd.amplifyapp.com (Amplify app `indicatorlab-dashboard`,
+   `d163d11hbc5nnd`, branch `main`, manual deploy; deployed Nov 30, 2026). It is the staged team page: Joshua's
+   site plus the Wikipedia view, the any-stock search and About.
+   - Build: `python -m src.wiki_dashboard_stage` (points at the Function URL), then
+     `cd build/team_dashboard_staging && zip -qr ../dashboard.zip .`.
+   - Redeploy: `aws amplify create-deployment --app-id d163d11hbc5nnd --branch-name main` gives a `jobId` and
+     `zipUploadUrl`; `curl -X PUT -H "Content-Type: application/zip" --upload-file build/dashboard.zip "<zipUploadUrl>"`;
+     then `aws amplify start-deployment --app-id d163d11hbc5nnd --branch-name main --job-id <jobId>`.
+   - The API's `CORS_ORIGINS` lists this origin and `http://localhost:5173` (comma-separated).
+   - The Wikipedia view's recent-edits box calls a service on `127.0.0.1:8766`, so it works only on a laptop
+     running `python -m src.wiki_recent_edits serve`.
 10. **Post** the API URL and the dashboard link in the chat.
 
 ## Deploy, in order (Joshua)

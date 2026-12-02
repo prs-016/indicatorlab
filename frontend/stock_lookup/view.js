@@ -61,6 +61,7 @@ function lkParse() {
 
 // Called first thing in route(); true when the hash is an any-stock search (so route() stops there).
 function lookupRoute() {
+  if (window.wikiMarketRoute?.()) return true;  // the Market bar's modes: India pages, leaving HK (wikipedia_view)
   const r = lkParse();
   if (!r) return false;
   document.body.dataset.view = "lookup";
@@ -170,8 +171,10 @@ function lkShow(res, week) {
   const s = res.stock;
   lkKey = `${s.market}/${s.ticker.toUpperCase()}`;
   const want = lkHash(s.market, s.ticker, week);   // "700" becomes "0700" without a second search
-  if (location.hash !== want) history.replaceState(null, "", want);
+  // only while the search is still open: a slow result must not pull the address back from another page
+  if (lkParse() && location.hash !== want) history.replaceState(null, "", want);
   lkHead(s, res);
+  lkLiveQuote(s);
   lkStatus("");
   $("lkBody").hidden = false;
   lkDrawPart1(res);
@@ -194,6 +197,29 @@ function lkHead(s, res) {
       <div class="lk-meta"><span class="mono">${esc(s.ticker)}</span><span>${LK_MARKETS[s.market]}</span>${tracked}${wiki}
         ${s.ambiguous_name ? `<span class="chip" title="Its name is an everyday word, so Reddit counts only ticker and cashtag mentions">name is a common word</span>` : ""}</div>
       ${res ? `<p class="lk-summary">${esc(res.part1.summary)}</p>` : ""}</div>${quote}`;
+}
+
+// Latest quote from the live collectors (India: Jamal's, Hong Kong: Jack's), read through GET /live/{market}.
+// Display only: it never feeds a research number. Nothing is shown when the market's collector isn't running.
+const LK_LIVE = { in: "india", hk: "hk" };
+const LK_TZ = { in: "Asia/Kolkata", hk: "Asia/Hong_Kong" };
+async function lkLiveQuote(s) {
+  const key = lkKey;
+  if (!LK_LIVE[s.market]) return;
+  let q;
+  try {
+    const r = await lkApi(`/live/${LK_LIVE[s.market]}`);
+    if (!r.ok) return;
+    q = ((await r.json()).quotes || []).find(x => x.symbol === s.yf_symbol || x.symbol === s.ticker);
+  } catch { return; }
+  if (!q || q.price == null || key !== lkKey) return;      // another stock was opened meanwhile
+  const at = q.ts_exchange ? new Date(q.ts_exchange).toLocaleString("en-US", { timeZone: LK_TZ[s.market],
+    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) : "";
+  const el = document.createElement("div");
+  el.className = "lk-live";
+  el.innerHTML = `<span class="lk-live-dot" aria-hidden="true"></span>Live ${fmt(q.price, 2)} ${LK_CURRENCY[s.market]}
+    ${q.change_pct == null ? "" : mv(q.change_pct / 100)} <span class="muted">today · ${esc(at)}</span>`;
+  ($("lkHead").querySelector(".lk-quote") || $("lkHead")).appendChild(el);
 }
 
 // ---------------------------------------------------------------- Part 1 charts
@@ -478,4 +504,4 @@ function lkJump(id) {
 // ---------------------------------------------------------------- wiring (the header exists when this runs)
 document.getElementById("lkSearch").addEventListener("submit", lkSubmit);
 document.getElementById("lkMarket").addEventListener("change", lkFillList);
-lkFillList();
+window.addEventListener("DOMContentLoaded", lkFillList);     // after the page's main script defines esc()

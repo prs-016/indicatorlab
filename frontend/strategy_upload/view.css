@@ -1,0 +1,6 @@
+#suPanel label.button { cursor: pointer; }
+#suPanel code { font-family: var(--mono); font-size: 12px; }
+.sw-yours::after { left: 3px; right: 3px; top: 4px; height: 3px; background: var(--brass); }
+/* "Run 5 strategy tests" and "Rebuild analysis" only work against Joshua's laptop server; his script still sets
+   their state, so they are hidden rather than removed */
+#runStrategies, #strategyStatus, #rebuild, #rebuildStatus { display: none !important; }

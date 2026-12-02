@@ -1,9 +1,9 @@
-  <!-- ============================================================ WIKIPEDIA (US): frontend/wikipedia_view -->
+  <!-- ============================================================ WIKIPEDIA (#wiki, #wiki/in, #wiki/hk): frontend/wikipedia_view -->
   <section class="view" id="view-wiki" data-view="wiki" hidden>
     <header class="page-head">
       <div>
-        <h1 id="wikiTitle">Wikipedia (US)</h1>
-        <p class="lede" id="wikiLede">Views of each stock's Wikipedia article against its own normal week, and the tone of the text editors add to it. Search a stock to score its last month of edits.</p>
+        <h1 id="wikiTitle">Wikipedia</h1>
+        <p class="lede" id="wikiLede"></p>
       </div>
     </header>
     <div class="toolbar">
@@ -14,6 +14,7 @@
         <button type="submit" class="primary">Look up</button>
       </form>
       <span class="status" id="wikiMsg" aria-live="polite"></span>
+      <span class="muted" id="wikiOtherNote" hidden>Select a stock below, or type any ticker in the search bar at the top.</span>
     </div>
 
     <section class="panel" id="wikiHotPanel">

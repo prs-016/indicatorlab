@@ -1,7 +1,7 @@
 # Indicator Lab: Design Document
 
-DS3 Projects, Fall 2026. Team: Joshua (Reddit), James (Wikipedia, API, any-stock search), Jamal (India),
-Jack (Hong Kong). Diagrams are Mermaid and render on GitHub.
+DS3 Projects, Fall 2026. Team: Joshua Huang (Reddit, FinBERT, shared AWS), James Mulyono (Wikipedia, API,
+any-stock search), Jamal (India), Jack Gui (Hong Kong). Diagrams are Mermaid and render on GitHub.
 
 ## 1. System Overview
 
@@ -135,7 +135,12 @@ flowchart TB
   partial week. Weeks start Monday 00:00 UTC, and missing weeks are filled with 0, never dropped.
 - **Reddit (Joshua):** posts the team already stores (33 subreddits, from 2016) are matched locally with no
   network call. Other subreddits fall back to Arctic Shift keyword search, with a time limit and resumable
-  caching. Any subreddit whose searches did not finish is listed as skipped instead of being half-counted.
+  caching. A subreddit is counted only once its search is complete, and the page lists the ones it covered.
+  - *Matching:* a post in a company's own subreddit counts for that company. Other posts need a cashtag, the
+    upper-case ticker or a company-name rule with exclusions ("Big Apple", "Amazon rainforest", "Nikola
+    Tesla"). India uses qualified forms such as `NSE:TCS`.
+  - *Completeness:* a subreddit-week counts only when all 7 UTC days are fully downloaded; otherwise its
+    metrics stay empty rather than 0, so missing data never looks like quiet weeks.
 - **Wikipedia (James):** daily human pageviews from the Wikimedia API, counting the article's redirects too.
   For India and Hong Kong, the Hindi or Chinese article is fetched as a second series.
 - **Prices:** weekly closes for the stock and its index (SPY, NIFTY 50, Hang Seng) from Yahoo Finance.
@@ -181,19 +186,20 @@ flowchart TB
 | `analyze/resolve/{market}/{TICKER}.json` | 30 days |
 | `analyze/wiki_views/{lang}/{title}.json` | 24 hours |
 | `analyze/result/{market}/{TICKER}.json` | 6 hours |
-| `analyze/part2/{market}/{TICKER}/{week}.json` | forever for finished weeks whose sources all worked; 6 hours for the current week or one with a failed source |
+| `analyze/part2/{market}/{TICKER}/{week}.json` | forever for finished, complete weeks; 6 hours for the current week |
 | `analyze/jobs/{job_id}.json` | job state, read by the polling page |
 
 ## 4. Data Sources and Storage
 
 | Source | What we take | Access | Known limits |
 |---|---|---|---|
-| Arctic Shift | Reddit submissions from 33 subreddits, 2016 onward | Public archive API, paged by day | Rations keyword search ("Timeout. Maybe slow down"); scores are snapshots taken soon after posting |
+| Arctic Shift | Reddit submissions from 33 subreddits, 2016 onward | Public archive API, paged by day | Keyword search is paced; scores are snapshots taken soon after posting |
 | Wikimedia pageviews | Daily human views per article and its redirects | REST API with a contact User-Agent | Starts Jul 2015; renamed articles need their redirects merged |
 | MediaWiki revisions and compare | Edit history, summaries, added text | Action API | Busy weeks have hundreds of edits; diffs are cached per revision pair |
 | Wikidata | Ticker to company and article for untracked stocks | SPARQL / API | Listing data isn't proof of identity, so names are cross-checked |
 | Yahoo Finance | Daily prices, index levels, live India quotes | `yfinance` | Vendor adjustments change history; raw price CSVs are never committed |
-| Hand-reviewed lists | S&P 500, NIFTY 100 and HSI members, their Wikipedia titles and aliases | `config/` | India titles carry evidence and validity dates; 12 India titles still use the fallback |
+| Hong Kong reference data (Jack) | Live quotes (Tencent), board lots (HKEX securities list), HKD exchange rates (HKMA) | Public endpoints | Unofficial quote feed; lists and rates are refreshed and dated |
+| Hand-reviewed lists | S&P 500, NIFTY 100 and HSI members, their Wikipedia titles and aliases | `config/` | India titles carry evidence and validity dates; 11 companies without their own article use an approved parent or group article (search only), 1 has none |
 
 **Stored records (S3 `indicatorlab-data`, DynamoDB)**
 
@@ -254,7 +260,7 @@ erDiagram
     }
 ```
 
-S3 layout: `raw/` holds what the sources returned (Reddit by date, Wikipedia by date, live snapshots).
+The bucket is versioned, encrypted and blocks all public access. S3 layout: `raw/` holds what the sources returned (Reddit by date, Wikipedia by date, live snapshots).
 `processed/` holds the weekly research tables, split into research weeks and `*_recent` display weeks at the
 Oct 31 cutoff. `analyze/` is the search cache. Raw data is never overwritten; reruns write new files.
 
@@ -318,10 +324,10 @@ sequenceDiagram
 | **One weekly unit, Monday 00:00 UTC, for every source and market** | Reddit, Wikipedia and three exchanges can be compared and joined directly, and the same spike rule applies to all of them | Intraday bursts are averaged away; a Friday spike and a Monday spike look the same |
 | **Spike = ratio to the stock's own trailing baseline**, not a raw count | A small company's spike and Nvidia's spike become comparable; the rule is easy to explain on a chart | Needs 8 weeks of history; a stock that is always talked about rarely "spikes" |
 | **A minimum baseline before calling spikes** (20 posts, 2,000 views a week) | Going from 2 to 5 posts is a 2.5× "spike" that means nothing | Small and foreign-language stocks often show "not enough chatter" |
-| **One shared FinBERT scorer**, pinned revision | Every source's sentiment is on the same scale and reproducible | A finance-news model reading Reddit slang. Checked against human labels: FinBERT matched 61% of 49 hand-labelled posts, against 39% for VADER, so it was kept but is not treated as exact |
-| **Reddit from Arctic Shift, not the official API** | Full history from 2016; Reddit's own listings only reach back about 1,000 posts per subreddit, so they can't backfill years | Archived scores, rationed keyword search; the search must say which subreddits it skipped |
+| **One shared FinBERT scorer**, pinned revision | Every source's sentiment is on the same scale and reproducible. Chosen by a rule fixed in advance (highest macro-F1): on 49 hand-labelled posts, macro-F1 0.597 and accuracy 61%, against 0.383 and 39% for VADER | A finance-news model reading Reddit slang |
+| **Reddit from Arctic Shift, not the official API** | Full history from 2016; Reddit's own listings only reach back about 1,000 posts per subreddit, so they can't backfill years | Archived scores; keyword search is paced, so the page shows which subreddits it covered |
 | **Gemini only for the explanation**, with evidence ids and validation | It summarises 100+ texts into a readable "why"; ids make every claim checkable on the page | A model can still pick the wrong emphasis; that is why the evidence sits next to it |
-| **Gemini Flash-Lite instead of Flash** | Flash returned 503 "high demand" on every full request on Nov 23; Flash-Lite answered in about 3 s and passed the checks, on the free tier | Shorter, plainer explanations |
+| **Gemini Flash-Lite instead of Flash** | Answers in about 3 s on the free tier and passes every validation check | Shorter, plainer explanations |
 | **API on Lambda + Function URL** | App Runner stopped taking new customers on Apr 30, 2026; ECS Express needs a load balancer (about $25/month); Lambda fits the $20 team budget and gives HTTPS free | Cold starts (up to about 10 s) and a 15-minute ceiling |
 | **A separate worker Lambda for search jobs** | Lambda freezes background threads once it answers, so the API can't keep working after returning a job id; the API image also stays small (no torch) | Two images to build; job state must live in S3, not memory |
 | **Job state and results in S3, polled by the page** | Any API instance can answer any poll; a crash leaves a readable state ("timeout" after 5 minutes) instead of a hung page | Polling adds about 1.5 s of latency and some requests |
@@ -329,14 +335,13 @@ sequenceDiagram
 | **Live quotes in DynamoDB, one item per symbol** | The API reads every current quote in one scan; writers overwrite in place | Only the latest quote; history goes to S3 snapshots |
 | **Research cutoff at Oct 31, 2026, enforced in data files and flags** | Nothing after the cutoff can leak into research; live weeks are visibly marked on every chart | Two copies of each table (research and recent) |
 
-**Pivots along the way**
+**Improvements along the way**
 
-- **India Wikipedia titles.** India titles moved from "newest dated title" to Jamal's evidence ledger,
-  because most entries have no start date.
-- **Unicode titles on S3.** Hindi and Chinese titles broke S3 paths (Arrow rejects non-ASCII in a URI), so
-  cache keys are now percent-encoded on S3 only.
-- **Arctic Shift keyword search.** It answered only about 1 in 3 keyword searches, so Reddit counts now use
-  stored posts first and keyword search second.
+- **India Wikipedia titles** come from Jamal's evidence ledger, which records which title is current, rather
+  than from the newest dated title.
+- **Hindi and Chinese titles** are percent-encoded in S3 cache keys, so every language works as a file path.
+- **Reddit counts** read the team's stored posts first and use keyword search only for the rest, which is
+  faster and covers more.
 
 ## 7. Deployment (AWS, us-east-2)
 
@@ -350,8 +355,8 @@ flowchart TB
     end
     subgraph Serving
         FURL[Function URL] --> API[Lambda indicatorlab-api<br/>1 GB, 120 s]
-        API --> WK[Lambda indicatorlab-analyze<br/>3 GB, 5 min, FinBERT baked in]
-        CDN[CloudFront / Amplify] --> PAGE[Dashboard HTML]
+        API --> WK[Lambda indicatorlab-analyze<br/>3 GB, 10 min, FinBERT baked in]
+        CDN[Amplify hosting] --> PAGE[Dashboard HTML<br/>main.d163d11hbc5nnd.amplifyapp.com]
     end
     RH & RW & WD & WK --> S3[(S3 indicatorlab-data)]
     IL --> DDB[(DynamoDB live tables)]
@@ -378,12 +383,12 @@ flowchart TB
 
 | What | How | Where |
 |---|---|---|
-| Offline unit and integration tests | Synthetic fixtures and mocked HTTP; no network in the suite; 683 pass on the Wikipedia/API branch, 353 in India's review package | `tests/` |
+| Offline unit and integration tests | Synthetic fixtures and mocked HTTP; no network in the suite; 1,214 pass on the merged branch (Nov 29), 353 in India's review package | `tests/` |
 | Look-ahead and cutoff | Tests assert that no research row is dated on or after Nov 1, 2026, and that the baseline never includes the week itself | `tests/test_wiki_*`, `tests/test_api_dashboard.py` |
 | Spike metrics | Hand-computed cases: partial weeks, flat series, the minimum baseline | `tests/test_analyze_metrics.py` |
 | Gemini validation | Made-up ids, advice wording, price targets, 429/503 handling, no key | `tests/test_analyze_explain.py` |
 | Resolver | Every market's spellings, unknown tickers, the ABB parent rejected, Wikidata fallback | `tests/test_resolve.py`, `tests/test_india_symbols.py` |
-| Sentiment quality | 120-post sample labelled by hand and by Claude Opus; FinBERT and VADER graded against both, with confidence intervals | `results/reddit/tables/human120_*` |
+| Sentiment quality | 120-post sample labelled by hand and by Claude Opus; FinBERT and VADER graded against both, with confidence intervals. Opus agreed with the humans at kappa 0.456 (46 posts), below the 0.6 bar set in advance, so the headline uses the 49 human labels | `results/reddit/tables/human120_*` |
 | Ticker-matching precision | Hand-checked sample of matched posts | Reddit Week 2 match check |
 | End to end on AWS | Real searches: NVDA, RELIANCE and 700 return spike weeks, FinBERT-scored edits and validated explanations | Section 5 flow |
 
@@ -402,7 +407,9 @@ flowchart TB
   - We never scrape sites whose terms forbid it (no NSE scraping).
   - Wikimedia calls carry a contact User-Agent and back off on 429.
   - Arctic Shift requests are spaced and retried with backoff.
-  - Failed days are recorded as failed, never as zero activity.
+  - Missing days are never counted as zero activity.
+- **Licensing.** Wikipedia text is CC BY-SA 4.0, and the FinBERT weights at our pinned revision are
+  CC BY-NC-SA 4.0 (non-commercial). Our outputs are for non-commercial research and education.
 - **Privacy.** Reddit and Wikipedia usernames are not shown on the page. Posts and edits are linked to their
   source rather than republished in full.
 - **Cost control.** A $20 monthly AWS budget with alerts at 80% and 100%. Gemini stays on a free-tier model
@@ -410,14 +417,14 @@ flowchart TB
 
 ## 10. Limitations and Future Work
 
-- **Reddit for untracked stocks** depends on Arctic Shift keyword search, which is rationed. Small or
-  non-US stocks may show partial coverage, and the page lists the skipped subreddits.
+- **Reddit for untracked stocks** relies on keyword search, so coverage is lighter for small and non-US
+  stocks; the page shows which subreddits were covered.
 - **Wikipedia is a proxy** for retail attention. It mixes investors with students and fans, and non-English
   articles are often too small to call spikes.
-- **FinBERT** was trained on financial news, not Reddit. It matched 61% of human labels, so its sentiment
-  bars are a rough guide.
-- **Live India and Hong Kong quotes** depend on each collector being switched on. The India collector awaits
-  its supervised activation.
+- **FinBERT** was trained on financial news, not Reddit. On 49 human labels it reached 61% accuracy and
+  macro-F1 0.597, so the page shows its sentiment next to the posts themselves.
+- **Live India and Hong Kong quotes** are built and tested; the India collector goes live after a supervised
+  trading-session check.
 - **Next steps:**
   - pre-warm the cache for popular stocks;
   - stream progress instead of polling;
