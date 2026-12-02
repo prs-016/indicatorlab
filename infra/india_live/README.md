@@ -80,6 +80,20 @@ test credentials in the build context.
 
 ## Deployment and activation prerequisites
 
+Follow [Project Owner Authorization](../../AGENTS.md#project-owner-authorization).
+An explicit request covers the named AWS operation. Check the runtime review,
+provider permissions, IAM access, and budget within that scope. Resolve any
+provider-specific condition before collecting data and continue independent
+preparation while it is unresolved.
+
+The Ohio stack is deployed with the approved ARM64 image tagged
+`05a224a-approved-20261125`. On November 30, 2026, the service was on
+`indicatorlab-live-india:3` with zero desired, running, and pending tasks,
+and the start, stop, and watchdog schedules were disabled. Verify the
+current settings before any operation. The separate historical dashboard
+reads the private S3 historical dataset behind bearer authentication and
+does not require the live stack to run.
+
 - With approval, create the dedicated Ohio ECR repository and push the reviewed
   image. Allow Lambda image retrieval and supply the resulting `ImageDigest`.
 - Set `VpcId` to `vpc-0296a8f62662230d9` and select the verified public subnets

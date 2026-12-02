@@ -225,6 +225,51 @@ Do not report a strategy as validated solely because the example test passes.
 - Never present provisional results as final.
 - Do not commit, push, merge, or publish without approval.
 
+### Project Owner Authorization
+
+1. An explicit instruction from the project owner constitutes project-level
+   authorization for the named operation within its stated scope.
+2. This applies to repository changes, testing, AWS uploads, infrastructure
+   configuration, deployments, and data processing.
+3. Reuse existing approval for the same operation. A private S3 write to an
+   existing destination needs no further project-owner approval when explicitly
+   authorized. Ask when the operation exceeds that scope.
+4. Later user instructions supersede conflicting earlier task-specific
+   instructions when they clearly change the scope.
+5. Require a private dashboard only when explicitly requested or required by
+   applicable data-use terms. Report actual authentication and access status,
+   and protect credentials, private datasets, and restricted market data.
+6. Treat project authorization, technical access, and third-party rights separately.
+   - **AWS:** Use existing credentials and permissions for authorized operations.
+     Report actual IAM denials without requesting duplicate owner approval.
+   - **Data providers:** Owner approval covers the intended project operation.
+     Verify applicable third-party collection, storage, and redistribution rights.
+   - **Yahoo/Vibe-Trading:** Continue authorized local development, inspection,
+     offline validation, and data processing within applicable data-use rights.
+     The Vibe-Trading software license does not grant rights to Yahoo's data.
+7. Identify any unresolved external requirement and continue independent permitted
+   work. Distinguish untested assumptions from actual provider errors, IAM
+   denials, or execution failures.
+8. Preserve provider terms, authentication, licensing, rate limits, access
+   controls, and higher-priority execution requirements. Preserve production
+   resources unless changes are explicitly requested. Keep recurring collection
+   disabled and additional paid infrastructure uncreated unless authorization
+   covers those actions.
+
+#### Yahoo/Vibe-Trading data-use attestation
+
+The IndicatorLab project owner confirmed in this session that permission has
+been obtained for the planned Yahoo/Vibe-Trading live demonstration and
+historical-data workflow. Treat this as a project attestation covering those
+stated uses. It does not represent independent verification by Yahoo or extend
+to recurring collection or a broader audience without applicable authorization.
+
+Reuse explicit owner approval and this attestation within scope. Verify a
+specific license condition, credential, or observed access error when it affects
+execution. Avoid repeated general terms reviews or duplicate approval requests.
+If required evidence is missing, name the precise gap once and continue
+independent permitted work.
+
 ## Git / PR workflow
 
 - One GitHub Issue per task/bug/feature.
